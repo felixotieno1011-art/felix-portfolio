@@ -1,64 +1,77 @@
+import hashlib
 import secrets
 import time
-import threading
 
-sessions = {}
+from app.database import get_connection
 
 SESSION_DURATION = 1800
-CLEANUP_INTERVAL = 300
+LOGIN_WINDOW = 15 * 60
+MAX_LOGIN_ATTEMPTS = 5
 
-_lock = threading.Lock()
 
-
-def cleanup_sessions():
-    now = time.time()
-
-    with _lock:
-        expired = [
-            token for token, session in sessions.items()
-            if now > session["expires"]
-        ]
-
-        for token in expired:
-            sessions.pop(token, None)
+def _hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def create_session(username):
-    cleanup_sessions()
-
     token = secrets.token_urlsafe(32)
-
-    with _lock:
-        sessions[token] = {
-            "username": username,
-            "expires": time.time() + SESSION_DURATION
-        }
-
+    now = time.time()
+    with get_connection() as conn:
+        conn.execute("DELETE FROM sessions WHERE expires < ?", (now,))
+        conn.execute(
+            "INSERT INTO sessions (token_hash, username, expires) VALUES (?, ?, ?)",
+            (_hash(token), username, now + SESSION_DURATION),
+        )
     return token
 
 
 def verify_session(token):
     if not token or not isinstance(token, str):
         return None
-
-    with _lock:
-        session = sessions.get(token)
-
-        if not session:
+    now = time.time()
+    th = _hash(token)
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT username, expires FROM sessions WHERE token_hash = ?", (th,)
+        ).fetchone()
+        if not row:
             return None
-
-        if time.time() > session["expires"]:
-            sessions.pop(token, None)
+        if now > row["expires"]:
+            conn.execute("DELETE FROM sessions WHERE token_hash = ?", (th,))
             return None
-
-        session["expires"] = time.time() + SESSION_DURATION
-
-        return session["username"]
+        if row["expires"] - now < SESSION_DURATION - 60:
+            conn.execute(
+                "UPDATE sessions SET expires = ? WHERE token_hash = ?",
+                (now + SESSION_DURATION, th),
+            )
+        return row["username"]
 
 
 def delete_session(token):
-    if not token:
+    if not token or not isinstance(token, str):
         return
+    with get_connection() as conn:
+        conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash(token),))
 
-    with _lock:
-        sessions.pop(token, None)
+
+def login_is_limited(ip):
+    cutoff = time.time() - LOGIN_WINDOW
+    with get_connection() as conn:
+        conn.execute("DELETE FROM login_attempts WHERE created < ?", (cutoff,))
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ?", (ip,)
+        ).fetchone()
+    return row["n"] >= MAX_LOGIN_ATTEMPTS
+
+
+def record_failed_login(ip):
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT INTO login_attempts (ip, created) VALUES (?, ?)",
+            (ip, time.time()),
+        )
+
+
+def clear_login_attempts(ip):
+    with get_connection() as conn:
+        conn.execute("DELETE FROM login_attempts WHERE ip = ?", (ip,))

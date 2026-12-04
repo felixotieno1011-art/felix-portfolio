@@ -3,23 +3,19 @@ from urllib.parse import urlparse
 import json
 import os
 import time
-import threading
 
 from pathlib import Path
 from urllib.parse import unquote
 from app.database import initialize_database, get_connection
 from app.admin import authenticate_admin
-from app.security import create_session, verify_session, delete_session
+from app.security import (
+    create_session, verify_session, delete_session,
+    login_is_limited, record_failed_login, clear_login_attempts,
+)
 PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
 PUBLIC_DIR = PROJECT_DIR / "public"
 PRIVATE_DIR = PROJECT_DIR / "private"
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
-
-LOGIN_ATTEMPTS = {}
-LOGIN_LOCK = threading.Lock()
-LOGIN_WINDOW = 15 * 60
-MAX_LOGIN_ATTEMPTS = 5
-
 
 ADMIN_PATH = os.environ.get("ADMIN_PATH", "")
 if ENV_FILE.exists():
@@ -28,26 +24,6 @@ if ENV_FILE.exists():
             ADMIN_PATH = line.split("=", 1)[1].strip()
             break
 
-
-
-def login_is_limited(ip):
-    now = time.time()
-
-    with LOGIN_LOCK:
-        attempts = LOGIN_ATTEMPTS.get(ip, [])
-        attempts = [t for t in attempts if now - t < LOGIN_WINDOW]
-        LOGIN_ATTEMPTS[ip] = attempts
-        return len(attempts) >= MAX_LOGIN_ATTEMPTS
-
-
-def record_failed_login(ip):
-    with LOGIN_LOCK:
-        LOGIN_ATTEMPTS.setdefault(ip, []).append(time.time())
-
-
-def clear_login_attempts(ip):
-    with LOGIN_LOCK:
-        LOGIN_ATTEMPTS.pop(ip, None)
 
 
 class RequestTooLargeError(Exception):
@@ -92,10 +68,16 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         return data
 
     def client_ip(self):
-        for header in ("CF-Connecting-IP", "True-Client-IP"):
-            value = self.headers.get(header, "").strip()
-            if value:
-                return value
+        if os.environ.get("VERCEL"):
+            for header in ("x-vercel-forwarded-for", "x-real-ip"):
+                value = self.headers.get(header, "").split(",")[0].strip()
+                if value:
+                    return value
+        else:
+            for header in ("CF-Connecting-IP", "True-Client-IP"):
+                value = self.headers.get(header, "").strip()
+                if value:
+                    return value
         return self.client_address[0]
 
     def get_admin(self):

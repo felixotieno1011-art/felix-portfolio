@@ -55,7 +55,9 @@ def get_connection():
         from psycopg.rows import dict_row
 
         return PgConnection(
-            psycopg.connect(DATABASE_URL, row_factory=dict_row)
+            psycopg.connect(
+                DATABASE_URL, row_factory=dict_row, prepare_threshold=None
+            )
         )
 
     conn = sqlite3.connect(DB_PATH)
@@ -101,6 +103,18 @@ def initialize_database():
             password_hash TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )""",
+        f"""CREATE TABLE IF NOT EXISTS sessions (
+            id {pk},
+            token_hash TEXT UNIQUE NOT NULL,
+            username TEXT NOT NULL,
+            expires DOUBLE PRECISION NOT NULL
+        )""",
+        f"""CREATE TABLE IF NOT EXISTS login_attempts (
+            id {pk},
+            ip TEXT NOT NULL,
+            created DOUBLE PRECISION NOT NULL
+        )""",
+        "CREATE INDEX IF NOT EXISTS idx_login_attempts_ip ON login_attempts (ip)",
     ]
 
     with get_connection() as conn:

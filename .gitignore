@@ -10,3 +10,4 @@ backend/*.db
 *.sqlite-backup
 .env.local
 node_modules/
+.venv/
