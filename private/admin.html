@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Felix Otieno | Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f7f5ee;
+  --surface:#fff;
+  --surface-light:#efece3;
+  --text:#1c1b17;
+  --muted:#575449;
+  --accent:#b8860b;
+  --border:rgba(28,27,23,.12);
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,sans-serif;
+  line-height:1.7;
+}
+button,input,textarea {font:inherit}
+button {cursor:pointer}
+.container {width:min(1100px,90%);margin:auto}
+.header {
+  position:sticky;top:0;z-index:10;
+  background:rgba(247,245,238,.94);
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+}
+.nav {
+  min-height:76px;display:flex;
+  align-items:center;justify-content:space-between;
+}
+.logo {
+  font-size:1.7rem;font-weight:800;
+  letter-spacing:-2px;color:var(--text);
+}
+.logo span {color:var(--accent)}
+.nav-label {
+  font-family:'DM Mono',monospace;
+  font-size:.72rem;letter-spacing:1.5px;
+  color:var(--muted);
+}
+main {padding:65px 0 90px}
+.eyebrow,.section-label {
+  color:var(--accent);
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:14px;
+}
+h1 {
+  font-size:clamp(2.5rem,7vw,4.5rem);
+  line-height:1.1;letter-spacing:-2px;
+  margin-bottom:18px;
+}
+h1 span,.section-title span {color:var(--accent)}
+.intro {color:var(--muted);max-width:650px}
+.section {padding-top:55px;margin-top:45px;border-top:1px solid var(--border)}
+.section-title {
+  font-size:clamp(1.7rem,4vw,2.5rem);
+  letter-spacing:-1px;margin-bottom:20px;
+}
+.panel {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;padding:28px;
+  margin-bottom:22px;
+}
+.stats {
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:16px;margin-top:30px;
+}
+.stat {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;padding:22px;
+}
+.stat strong {
+  display:block;font-size:2rem;
+  letter-spacing:-1px;
+}
+.stat span {
+  color:var(--muted);font-size:.8rem;
+}
+label {
+  display:block;font-size:.82rem;
+  font-weight:600;margin:14px 0 6px;
+}
+input:not([type=checkbox]),textarea {
+  width:100%;padding:13px 14px;
+  border:1px solid var(--border);
+  border-radius:7px;background:var(--bg);
+  color:var(--text);outline:none;
+}
+input:focus,textarea:focus {border-color:var(--accent)}
+textarea {min-height:115px;resize:vertical}
+.check-row {display:flex;align-items:center;gap:10px;margin:17px 0}
+.check-row label {margin:0}
+.check-row input {accent-color:var(--accent)}
+.btn {
+  display:inline-block;padding:12px 22px;
+  border-radius:8px;border:1px solid var(--text);
+  font-size:.88rem;font-weight:600;
+  transition:.2s;margin:5px 5px 5px 0;
+}
+.btn-primary {background:var(--text);color:white}
+.btn-primary:hover {background:#33312a;transform:translateY(-2px)}
+.btn-outline {background:white;color:var(--text)}
+.btn-outline:hover {background:var(--surface-light)}
+.btn-gold {background:var(--accent);color:white;border-color:var(--accent)}
+.btn-danger {background:#fff;color:#a83232;border-color:#a83232}
+.project {
+  padding:22px 0;border-top:1px solid var(--border);
+}
+.project:first-child {border-top:0}
+.project-number {
+  font-family:'DM Mono',monospace;
+  font-size:.75rem;color:var(--accent);
+}
+.project h3 {font-size:1.15rem;margin:5px 0}
+.project p {font-size:.9rem;color:var(--muted);margin-bottom:12px}
+.tags {display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.tags span {
+  padding:4px 9px;background:var(--surface-light);
+  border:1px solid var(--border);
+  border-radius:5px;font-size:.7rem;
+}
+.status {
+  display:inline-block;padding:4px 9px;
+  border-radius:20px;font-size:.7rem;
+  background:#e5f1e7;color:#1d5c2e;
+}
+.status.draft {background:#efece3;color:var(--muted)}
+#status {color:var(--accent);margin-top:16px;font-size:.88rem}
+.hidden {display:none!important}
+.footer {
+  border-top:1px solid var(--border);
+  padding:25px 0;color:var(--muted);
+  font-family:'DM Mono',monospace;font-size:.7rem;
+}
+@media(max-width:650px) {
+  main {padding-top:42px}
+  .stats {grid-template-columns:1fr 1fr}
+  .panel {padding:20px}
+  .nav-label {font-size:.62rem}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="container nav">
+    <a class="logo" href="/">FO<span>.</span></a>
+    <span class="nav-label">PORTFOLIO / ADMINISTRATION</span>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <p class="eyebrow">PRIVATE WORKSPACE / 01</p>
+    <h1>Dashboard<span>.</span></h1>
+    <p class="intro">Manage your portfolio, projects and published content from one place.</p>
+  </section>
+
+  <section id="loginPanel" class="panel section">
+    <p class="section-label">ADMIN ACCESS</p>
+    <h2 class="section-title">Welcome back<span>.</span></h2>
+    <form id="loginForm">
+      <label for="username">Username</label>
+      <input id="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <br><br>
+      <button class="btn btn-primary" type="submit">Sign in ↗</button>
+    </form>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="stats">
+      <div class="stat"><strong id="totalProjects">0</strong><span>Total projects</span></div>
+      <div class="stat"><strong id="publishedProjects">0</strong><span>Published</span></div>
+      <div class="stat"><strong id="draftProjects">0</strong><span>Drafts</span></div>
+    </div>
+
+    <section class="section">
+      <p class="section-label">CONTENT MANAGEMENT / 01</p>
+      <h2 class="section-title">Project manager<span>.</span></h2>
+      <div class="panel">
+        <form id="projectForm">
+          <input id="projectId" type="hidden">
+          <label for="title">Project title</label>
+          <input id="title" required>
+          <label for="description">Description</label>
+          <textarea id="description" required></textarea>
+          <label for="technologies">Technologies</label>
+          <input id="technologies" placeholder="Python, FastAPI, PostgreSQL">
+          <label for="github">GitHub URL</label>
+          <input id="github" type="url" placeholder="https://github.com/...">
+          <label for="image">Image URL</label>
+          <input id="image" type="url" placeholder="https://...">
+          <div class="check-row">
+            <input id="published" type="checkbox">
+            <label for="published">Publish this project</label>
+          </div>
+          <button class="btn btn-primary" type="submit">Save project ↗</button>
+          <button class="btn btn-outline" type="button" onclick="resetForm()">Clear form</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="section">
+      <p class="section-label">YOUR WORK / 02</p>
+      <h2 class="section-title">All projects<span>.</span></h2>
+      <div class="panel">
+        <div id="projects">Loading projects...</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <p class="section-label">KNOWLEDGE & INSIGHTS / 03</p>
+      <h2 class="section-title">Blog manager<span>.</span></h2>
+
+      <div class="panel">
+        <form id="postForm">
+          <input id="postId" type="hidden">
+
+          <label for="postTitle">Article title</label>
+          <input id="postTitle" required>
+
+          <label for="postContent">Article content</label>
+          <textarea id="postContent" required rows="12"></textarea>
+
+          <div class="check-row">
+            <input id="postPublished" type="checkbox">
+            <label for="postPublished">Publish this article</label>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Save article ↗</button>
+          <button class="btn btn-outline" type="button" onclick="resetPostForm()">Clear form</button>
+        </form>
+      </div>
+
+      <h2 class="section-title">All articles<span>.</span></h2>
+      <div class="panel">
+        <div id="posts">Loading articles...</div>
+      </div>
+    </section>
+
+    <button class="btn btn-outline" onclick="logout()">Sign out</button>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+
+<footer class="footer">
+  <div class="container">FO. — FELIX OTIENO / PRIVATE ADMIN WORKSPACE</div>
+</footer>
+
+<script>
+let token = sessionStorage.getItem("adminToken");
+
+function status(message) {
+  document.getElementById("status").textContent = message;
+}
+
+async function request(path, options={}) {
+  const headers = {
+    "Content-Type":"application/json",
+    ...(options.headers || {})
+  };
+  if (token) headers.Authorization = "Bearer " + token;
+
+  const response = await fetch(path,{...options,headers});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+function showDashboard() {
+  document.getElementById("loginPanel").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  loadProjects();
+  loadPosts();
+}
+
+document.getElementById("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try {
+    const result = await request("/api/admin/login",{
+      method:"POST",
+      body:JSON.stringify({
+        username:document.getElementById("username").value,
+        password:document.getElementById("password").value
+      })
+    });
+    token=result.token;
+    sessionStorage.setItem("adminToken",token);
+    document.getElementById("password").value="";
+    showDashboard();
+    status("Successfully signed in.");
+  } catch(error) {status(error.message);}
+});
+
+async function loadProjects() {
+  try {
+    const projects=await request("/api/admin/projects");
+    document.getElementById("totalProjects").textContent=projects.length;
+    document.getElementById("publishedProjects").textContent=projects.filter(p=>p.published).length;
+    document.getElementById("draftProjects").textContent=projects.filter(p=>!p.published).length;
+
+    const container=document.getElementById("projects");
+    container.replaceChildren();
+
+    if (!projects.length) {
+      container.textContent="No projects added yet.";
+      return;
+    }
+
+    projects.forEach(project=>{
+      const item=document.createElement("article");
+      item.className="project";
+
+      const number=document.createElement("span");
+      number.className="project-number";
+      number.textContent="PROJECT / "+String(project.id).padStart(2,"0");
+
+      const heading=document.createElement("h3");
+      heading.textContent=project.title;
+
+      const description=document.createElement("p");
+      description.textContent=project.description;
+
+      const badge=document.createElement("span");
+      badge.className="status"+(project.published?"":" draft");
+      badge.textContent=project.published?"Published":"Draft";
+
+      const tags=document.createElement("div");
+      tags.className="tags";
+      (project.technologies||"").split(",").filter(Boolean).forEach(value=>{
+        const tag=document.createElement("span");
+        tag.textContent=value.trim();
+        tags.appendChild(tag);
+      });
+
+      const edit=document.createElement("button");
+      edit.className="btn btn-outline";
+      edit.textContent="Edit";
+      edit.onclick=()=>editProject(project);
+
+      const remove=document.createElement("button");
+      remove.className="btn btn-danger";
+      remove.textContent="Delete";
+      remove.onclick=()=>deleteProject(project.id);
+
+      item.append(number,heading,description,badge,tags,edit,remove);
+      container.appendChild(item);
+    });
+  } catch(error) {status(error.message);}
+}
+
+document.getElementById("projectForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const id=document.getElementById("projectId").value;
+  const project={
+    title:document.getElementById("title").value,
+    description:document.getElementById("description").value,
+    technologies:document.getElementById("technologies").value,
+    github_url:document.getElementById("github").value,
+    image_url:document.getElementById("image").value,
+    published:document.getElementById("published").checked
+  };
+
+  try {
+    await request(id?"/api/admin/projects/"+id:"/api/admin/projects",{
+      method:id?"PUT":"POST",
+      body:JSON.stringify(project)
+    });
+    status(id?"Project updated.":"Project created.");
+    resetForm();
+    loadProjects();
+  } catch(error) {status(error.message);}
+});
+
+function editProject(project) {
+  document.getElementById("projectId").value=project.id;
+  document.getElementById("title").value=project.title;
+  document.getElementById("description").value=project.description;
+  document.getElementById("technologies").value=project.technologies||"";
+  document.getElementById("github").value=project.github_url||"";
+  document.getElementById("image").value=project.image_url||"";
+  document.getElementById("published").checked=Boolean(project.published);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function resetForm() {
+  document.getElementById("projectForm").reset();
+  document.getElementById("projectId").value="";
+}
+
+async function deleteProject(id) {
+  if (!confirm("Permanently delete this project?")) return;
+  try {
+    await request("/api/admin/projects/"+id,{method:"DELETE"});
+    status("Project deleted.");
+    loadProjects();
+  } catch(error) {status(error.message);}
+}
+
+
+async function loadPosts() {
+  const container = document.getElementById("posts");
+
+  try {
+    const posts = await request("/api/admin/posts");
+    container.replaceChildren();
+
+    if (!posts.length) {
+      container.textContent = "No articles yet. Create your first article above.";
+      return;
+    }
+
+    posts.forEach(post => {
+      const article = document.createElement("div");
+      article.className = "project-card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = post.title;
+
+      const preview = document.createElement("p");
+      preview.textContent = (post.content || "").slice(0, 180) +
+        (post.content.length > 180 ? "..." : "");
+
+      const statusLabel = document.createElement("p");
+      statusLabel.textContent = post.published ? "Published" : "Draft";
+
+      const editButton = document.createElement("button");
+      editButton.className = "btn btn-outline";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => editPost(post));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "btn btn-outline";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => deletePost(post.id));
+
+      article.append(heading, preview, statusLabel, editButton, deleteButton);
+      container.appendChild(article);
+    });
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+
+document.getElementById("postForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const id = document.getElementById("postId").value;
+  const post = {
+    title: document.getElementById("postTitle").value,
+    content: document.getElementById("postContent").value,
+    published: document.getElementById("postPublished").checked
+  };
+
+  try {
+    await request(id ? "/api/admin/posts/" + id : "/api/admin/posts", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(post)
+    });
+
+    status(id ? "Article updated." : "Article created.");
+    resetPostForm();
+    loadPosts();
+  } catch (error) {
+    status(error.message);
+  }
+});
+
+function editPost(post) {
+  document.getElementById("postId").value = post.id;
+  document.getElementById("postTitle").value = post.title;
+  document.getElementById("postContent").value = post.content;
+  document.getElementById("postPublished").checked = Boolean(post.published);
+  document.getElementById("postForm").scrollIntoView({behavior:"smooth"});
+}
+
+function resetPostForm() {
+  document.getElementById("postForm").reset();
+  document.getElementById("postId").value = "";
+}
+
+async function deletePost(id) {
+  if (!confirm("Permanently delete this article?")) return;
+
+  try {
+    await request("/api/admin/posts/" + id, {method:"DELETE"});
+    status("Article deleted.");
+    loadPosts();
+  } catch (error) {
+    status(error.message);
+  }
+}
+
+async function logout() {
+  try {
+    await request("/api/admin/logout",{
+      method:"POST",body:JSON.stringify({})
+    });
+  } catch(error) {}
+  sessionStorage.removeItem("adminToken");
+  token=null;
+  location.reload();
+}
+
+if(token) {
+  request("/api/admin/me")
+    .then(showDashboard)
+    .catch(()=>{
+      sessionStorage.removeItem("adminToken");
+      token=null;
+    });
+}
+</script>
+</body>
+</html>

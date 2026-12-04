@@ -1,0 +1,12 @@
+.vercel
+.env*
+backend/.env
+backend/portfolio.db
+__pycache__/
+*.py[cod]
+backend/*.db
+*.backup
+*.blog-backup
+*.sqlite-backup
+.env.local
+node_modules/

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Technical articles and cybersecurity insights by Felix Otieno.">
+  <meta name="theme-color" content="#f7f5ee">
+  <title>Article | Felix Otieno</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .article-container {
+      max-width: 850px;
+      margin: 80px auto;
+      padding: 0 20px;
+    }
+    .article-content {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.9;
+      margin-top: 35px;
+    }
+    .article-meta {
+      color: var(--accent);
+      font-family: monospace;
+      margin-top: 15px;
+    }
+    .back-link {
+      display: inline-block;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 35px;
+    }
+    .article-error {
+      color: var(--muted);
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+  <main class="article-container">
+    <a class="back-link" href="index.html#blog">← Back to Blog</a>
+
+    <article>
+      <p class="section-label">KNOWLEDGE & INSIGHTS</p>
+      <h1 class="section-title" id="articleTitle">Loading article...</h1>
+      <p class="article-meta" id="articleDate"></p>
+      <div class="article-content" id="articleContent"></div>
+      <p class="article-error" id="articleError" role="status"></p>
+    </article>
+  </main>
+
+  <script>
+    async function loadArticle() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+
+      if (!id || !/^\d+$/.test(id)) {
+        showError("Invalid article address.");
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/posts/" + id);
+
+        if (!response.ok) {
+          throw new Error("Article not found or no longer published.");
+        }
+
+        const post = await response.json();
+
+        document.title = post.title + " | Felix Otieno";
+        document.getElementById("articleTitle").textContent = post.title;
+        document.getElementById("articleContent").textContent = post.content;
+        document.getElementById("articleDate").textContent =
+          post.created_at ? new Date(post.created_at.replace(" ", "T") + (post.created_at.endsWith("Z") ? "" : "Z")).toLocaleDateString() : "";
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    function showError(message) {
+      document.getElementById("articleTitle").textContent = "Article unavailable";
+      document.getElementById("articleContent").textContent = "";
+      document.getElementById("articleError").textContent = message;
+    }
+
+    loadArticle();
+  </script>
+</body>
+</html>
