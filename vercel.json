@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://felix-portfolio-c16k.onrender.com/api/:path*"
+    }
+  ]
+}
