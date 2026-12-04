@@ -91,6 +91,13 @@ class PortfolioHandler(BaseHTTPRequestHandler):
 
         return data
 
+    def client_ip(self):
+        for header in ("CF-Connecting-IP", "True-Client-IP"):
+            value = self.headers.get(header, "").strip()
+            if value:
+                return value
+        return self.client_address[0]
+
     def get_admin(self):
         auth = self.headers.get("Authorization", "")
 
@@ -121,6 +128,9 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         if path in ("/admin", "/admin.html"):
             return self.send_json({"error": "Not found"}, 404)
 
+
+        if path == "/api/health":
+            return self.send_json({"status": "ok"})
 
         if path == "/api/projects":
             with get_connection() as conn:
@@ -223,7 +233,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             data = self.read_data()
 
             if path == "/api/admin/login":
-                ip = self.client_address[0]
+                ip = self.client_ip()
 
                 if login_is_limited(ip):
                     return self.send_json(
