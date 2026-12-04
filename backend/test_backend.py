@@ -1,0 +1,119 @@
+import json
+import os
+import sys
+import urllib.request
+import urllib.error
+
+BASE = os.environ.get("API_BASE", "http://127.0.0.1:8000")
+import getpass
+USER = os.environ.get("ADMIN_USER") or input("Username: ").strip()
+PASS = os.environ.get("ADMIN_PASS") or getpass.getpass("Password: ")
+
+failures = []
+
+
+def call(method, path, data=None, token=None):
+    body = json.dumps(data).encode() if data is not None else None
+    req = urllib.request.Request(BASE + path, data=body, method=method)
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b"{}")
+
+
+def check(name, cond, detail=""):
+    print(("PASS  " if cond else "FAIL  ") + name + (f"  [{detail}]" if not cond else ""))
+    if not cond:
+        failures.append(name)
+
+
+# --- authorization ---
+s, _ = call("GET", "/api/admin/projects")
+check("admin list blocked without token", s == 401, s)
+s, _ = call("POST", "/api/admin/posts", {"title": "x", "content": "y"})
+check("create blocked without token", s == 401, s)
+s, _ = call("GET", "/api/admin/me", token="not-a-real-token")
+check("bad token rejected", s == 401, s)
+
+# --- login ---
+s, r = call("POST", "/api/admin/login", {"username": USER, "password": PASS})
+check("login succeeds", s == 200 and r.get("token"), s)
+token = r.get("token")
+if not token:
+    sys.exit("Cannot continue without a token")
+
+s, r = call("GET", "/api/admin/me", token=token)
+check("session valid", s == 200 and r.get("username") == USER, s)
+
+# --- projects ---
+s, r = call("POST", "/api/admin/projects",
+            {"title": "ZZ test project", "description": "desc", "published": False},
+            token)
+check("project create", s == 201 and r.get("project_id"), s)
+pid = r.get("project_id")
+
+_, pub = call("GET", "/api/projects")
+check("unpublished project hidden publicly",
+      not any(p["id"] == pid for p in pub))
+
+s, _ = call("PUT", f"/api/admin/projects/{pid}",
+            {"title": "ZZ test project edited", "published": True}, token)
+check("project edit + publish", s == 200, s)
+
+_, pub = call("GET", "/api/projects")
+match = [p for p in pub if p["id"] == pid]
+check("published project visible publicly",
+      match and match[0]["title"] == "ZZ test project edited")
+
+s, _ = call("PUT", f"/api/admin/projects/{pid}", {"published": False}, token)
+_, pub = call("GET", "/api/projects")
+check("project unpublish hides it", not any(p["id"] == pid for p in pub))
+
+s, _ = call("POST", "/api/admin/projects", {"title": "", "description": ""}, token)
+check("project validation rejects empty", s == 400, s)
+
+# --- posts ---
+s, r = call("POST", "/api/admin/posts",
+            {"title": "ZZ test post", "content": "body", "published": False},
+            token)
+check("post create", s == 201 and r.get("post_id"), s)
+aid = r.get("post_id")
+
+s, _ = call("GET", f"/api/posts/{aid}")
+check("unpublished post 404 publicly", s == 404, s)
+
+s, _ = call("PUT", f"/api/admin/posts/{aid}",
+            {"content": "new body", "published": True}, token)
+check("post edit + publish", s == 200, s)
+
+s, r = call("GET", f"/api/posts/{aid}")
+check("published post readable", s == 200 and r.get("content") == "new body", s)
+
+s, _ = call("GET", "/api/posts/abc")
+check("bad post id rejected", s == 400, s)
+
+# --- cleanup / delete ---
+s, _ = call("DELETE", f"/api/admin/posts/{aid}", token=token)
+check("post delete", s == 200, s)
+s, _ = call("DELETE", f"/api/admin/posts/{aid}", token=token)
+check("post delete again -> 404", s == 404, s)
+s, _ = call("DELETE", f"/api/admin/projects/{pid}", token=token)
+check("project delete", s == 200, s)
+s, _ = call("DELETE", f"/api/admin/projects/{pid}", token=token)
+check("project delete again -> 404", s == 404, s)
+
+# --- logout ---
+s, _ = call("POST", "/api/admin/logout", {}, token)
+check("logout", s == 200, s)
+s, _ = call("GET", "/api/admin/me", token=token)
+check("token dead after logout", s == 401, s)
+
+print()
+if failures:
+    print(f"{len(failures)} FAILED:", ", ".join(failures))
+    sys.exit(1)
+print("ALL BACKEND TESTS PASSED")
