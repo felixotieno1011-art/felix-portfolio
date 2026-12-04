@@ -265,8 +265,10 @@ textarea {min-height:115px;resize:vertical}
 <script>
 let token = sessionStorage.getItem("adminToken");
 
-function status(message) {
-  document.getElementById("status").textContent = message;
+function setStatus(message) {
+  const el = document.getElementById("status");
+  el.textContent = message;
+  el.scrollIntoView({behavior: "smooth", block: "center"});
 }
 
 async function request(path, options={}) {
@@ -291,6 +293,7 @@ function showDashboard() {
 
 document.getElementById("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();
+  setStatus("Signing in...");
   try {
     const result = await request("/api/admin/login",{
       method:"POST",
@@ -303,8 +306,8 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
     sessionStorage.setItem("adminToken",token);
     document.getElementById("password").value="";
     showDashboard();
-    status("Successfully signed in.");
-  } catch(error) {status(error.message);}
+    setStatus("Successfully signed in.");
+  } catch(error) {setStatus(error.message);}
 });
 
 async function loadProjects() {
@@ -361,7 +364,7 @@ async function loadProjects() {
       item.append(number,heading,description,badge,tags,edit,remove);
       container.appendChild(item);
     });
-  } catch(error) {status(error.message);}
+  } catch(error) {setStatus(error.message);}
 }
 
 document.getElementById("projectForm").addEventListener("submit",async event=>{
@@ -381,10 +384,10 @@ document.getElementById("projectForm").addEventListener("submit",async event=>{
       method:id?"PUT":"POST",
       body:JSON.stringify(project)
     });
-    status(id?"Project updated.":"Project created.");
+    setStatus(id?"Project updated.":"Project created.");
     resetForm();
     loadProjects();
-  } catch(error) {status(error.message);}
+  } catch(error) {setStatus(error.message);}
 });
 
 function editProject(project) {
@@ -407,9 +410,9 @@ async function deleteProject(id) {
   if (!confirm("Permanently delete this project?")) return;
   try {
     await request("/api/admin/projects/"+id,{method:"DELETE"});
-    status("Project deleted.");
+    setStatus("Project deleted.");
     loadProjects();
-  } catch(error) {status(error.message);}
+  } catch(error) {setStatus(error.message);}
 }
 
 
@@ -473,11 +476,11 @@ document.getElementById("postForm").addEventListener("submit", async event => {
       body: JSON.stringify(post)
     });
 
-    status(id ? "Article updated." : "Article created.");
+    setStatus(id ? "Article updated." : "Article created.");
     resetPostForm();
     loadPosts();
   } catch (error) {
-    status(error.message);
+    setStatus(error.message);
   }
 });
 
@@ -499,10 +502,10 @@ async function deletePost(id) {
 
   try {
     await request("/api/admin/posts/" + id, {method:"DELETE"});
-    status("Article deleted.");
+    setStatus("Article deleted.");
     loadPosts();
   } catch (error) {
-    status(error.message);
+    setStatus(error.message);
   }
 }
 
