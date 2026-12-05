@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python
+        run: python -m compileall -q backend api
+      - name: Start server and smoke test
+        run: |
+          cd backend
+          python -m app.main &
+          sleep 3
+          B=http://127.0.0.1:8000
+          curl -fs $B/api/health
+          curl -fs $B/api/projects
+          curl -fs $B/ > /dev/null
+          curl -fs $B/sitemap.xml | grep -q urlset
+          test "$(curl -s -o /dev/null -w '%{http_code}' $B/api/admin/projects)" = 401

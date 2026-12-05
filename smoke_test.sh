@@ -38,7 +38,8 @@ check "admin API needs auth" 401 "$(code $BASE/api/admin/projects)"
 check "bad token rejected"   401 "$(code -H 'Authorization: Bearer nope' $BASE/api/admin/me)"
 check "bad login (counts 1 failed attempt)" 401 \
   "$(code -X POST $BASE/api/admin/login -d '{"username":"x","password":"y"}')"
-check "path traversal blocked" 404 "$(code --path-as-is $BASE/../backend/app/main.py)"
+t="$(code --path-as-is $BASE/../backend/app/main.py)"
+if [ "$t" = 400 ] || [ "$t" = 404 ]; then echo "PASS  path traversal blocked ($t)"; pass=$((pass+1)); else echo "FAIL  path traversal blocked ($t)"; fail=$((fail+1)); fi
 check "private/ not exposed"   404 "$(code $BASE/private/admin.html)"
 check "backend/ not exposed"   404 "$(code $BASE/backend/app/main.py)"
 [ -n "$ADMIN" ] && check "secret admin path serves" 200 "$(code $BASE$ADMIN)"

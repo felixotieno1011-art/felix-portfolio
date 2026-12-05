@@ -169,18 +169,17 @@ function renderPosts(posts) {
     number.textContent = "INSIGHT";
 
     const title = document.createElement("h3");
-    title.textContent = post.title;
+    const titleLink = document.createElement("a");
+    titleLink.className = "blog-link";
+    titleLink.href = "post.html?id=" + encodeURIComponent(post.id);
+    titleLink.textContent = post.title;
+    title.appendChild(titleLink);
 
     const excerpt = document.createElement("p");
     excerpt.textContent = post.content.slice(0, 220) +
       (post.content.length > 220 ? "..." : "");
 
     article.append(number, title, excerpt);
-
-    article.style.cursor = "pointer";
-    article.addEventListener("click", () => {
-      window.location.href = "post.html?id=" + encodeURIComponent(post.id);
-    });
 
     container.appendChild(article);
   });

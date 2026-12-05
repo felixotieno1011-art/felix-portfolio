@@ -5,6 +5,7 @@ import time
 from app.database import get_connection
 
 SESSION_DURATION = 1800
+SESSION_MAX_AGE = 12 * 3600
 LOGIN_WINDOW = 15 * 60
 MAX_LOGIN_ATTEMPTS = 5
 
@@ -19,8 +20,8 @@ def create_session(username):
     with get_connection() as conn:
         conn.execute("DELETE FROM sessions WHERE expires < ?", (now,))
         conn.execute(
-            "INSERT INTO sessions (token_hash, username, expires) VALUES (?, ?, ?)",
-            (_hash(token), username, now + SESSION_DURATION),
+            "INSERT INTO sessions (token_hash, username, expires, created) VALUES (?, ?, ?, ?)",
+            (_hash(token), username, now + SESSION_DURATION, now),
         )
     return token
 
@@ -32,11 +33,12 @@ def verify_session(token):
     th = _hash(token)
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT username, expires FROM sessions WHERE token_hash = ?", (th,)
+            "SELECT username, expires, created FROM sessions WHERE token_hash = ?", (th,)
         ).fetchone()
         if not row:
             return None
-        if now > row["expires"]:
+        started = row["created"] or 0
+        if now > row["expires"] or (started and now - started > SESSION_MAX_AGE):
             conn.execute("DELETE FROM sessions WHERE token_hash = ?", (th,))
             return None
         if row["expires"] - now < SESSION_DURATION - 60:

@@ -19,6 +19,7 @@ from app.security import (
 
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 CONTACT_LIMIT = 5            # messages per IP per hour
+CONTACT_GLOBAL_LIMIT = 30    # messages from everyone per hour
 LOG_RETENTION = 90 * 86400   # keep 90 days of activity
 
 
@@ -33,11 +34,12 @@ def unauthorized(h):
     return bad(h, "Unauthorized", 401)
 
 
-def send_raw(h, body, ctype, status=200):
+def send_raw(h, body, ctype, status=200, cache="no-store"):
     data = body.encode("utf-8")
     h.send_response(status)
     h.send_header("Content-Type", ctype)
     h.send_header("Content-Length", str(len(data)))
+    h.send_header("Cache-Control", cache)
     h.end_headers()
     h.wfile.write(data)
 
@@ -239,6 +241,9 @@ def contact(h, data):
     if len(message) < 10 or len(message) > 3000:
         return bad(h, "Message must be between 10 and 3000 characters.")
 
+    if len(re.findall(r"https?://", message, re.I)) > 2:
+        return bad(h, "Please remove extra links from your message.")
+
     ip = h.client_ip()
     key = "contact:" + ip
     now = time.time()
@@ -247,7 +252,11 @@ def contact(h, data):
         count = conn.execute("SELECT COUNT(*) AS n FROM rate_events WHERE key = ?", (key,)).fetchone()["n"]
         if count >= CONTACT_LIMIT:
             return bad(h, "Too many messages. Please try again later.", 429)
+        total = conn.execute("SELECT COUNT(*) AS n FROM rate_events WHERE key = 'contact:all'").fetchone()["n"]
+        if total >= CONTACT_GLOBAL_LIMIT:
+            return bad(h, "Too many messages. Please try again later.", 429)
         conn.execute("INSERT INTO rate_events (key, created) VALUES (?, ?)", (key, now))
+        conn.execute("INSERT INTO rate_events (key, created) VALUES ('contact:all', ?)", (now,))
         conn.execute("INSERT INTO messages (name, email, message, ip) VALUES (?, ?, ?, ?)",
                      (name, email, message, ip))
 
@@ -353,7 +362,27 @@ def rss(h):
            f"<link>{escape(base)}</link>"
            "<description>Cybersecurity and backend engineering articles by Felix Otieno.</description>"
            + "".join(items) + "</channel></rss>")
-    send_raw(h, xml, "application/rss+xml; charset=utf-8")
+    send_raw(h, xml, "application/rss+xml; charset=utf-8",
+             cache="public, s-maxage=300, stale-while-revalidate=600")
+    return True
+
+
+def robots(h):
+    body = f"User-agent: *\nAllow: /\nSitemap: {base_url(h)}/sitemap.xml\n"
+    send_raw(h, body, "text/plain; charset=utf-8", cache="public, s-maxage=3600")
+    return True
+
+
+def sitemap(h):
+    base = escape(base_url(h))
+    with get_connection() as conn:
+        posts = conn.execute("SELECT id FROM posts WHERE published = 1 ORDER BY id DESC").fetchall()
+    urls = [f"<url><loc>{base}/</loc></url>"]
+    urls += [f"<url><loc>{base}/post.html?id={p['id']}</loc></url>" for p in posts]
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+           + "".join(urls) + "</urlset>")
+    send_raw(h, xml, "application/xml; charset=utf-8", cache="public, s-maxage=600")
     return True
 
 
@@ -377,6 +406,10 @@ def handle_get(h, path):
 
     if path == "/rss.xml":
         return rss(h)
+    if path == "/robots.txt":
+        return robots(h)
+    if path == "/sitemap.xml":
+        return sitemap(h)
 
     admin_lists = {
         "/api/admin/messages": "SELECT * FROM messages ORDER BY id DESC LIMIT 200",

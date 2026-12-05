@@ -33,10 +33,21 @@ class RequestTooLargeError(Exception):
 
 class PortfolioHandler(BaseHTTPRequestHandler):
 
+    PUBLIC_CACHE = ("/api/projects", "/api/posts", "/api/profile")
+
+    def cache_policy(self, status):
+        path = urlparse(self.path).path
+        if status == 200 and self.command in ("GET", "HEAD") and (
+            path in self.PUBLIC_CACHE or path.startswith("/api/posts/")
+        ):
+            return "public, s-maxage=60, stale-while-revalidate=300"
+        return "no-store"
+
     def send_json(self, data, status=200):
         response = json.dumps(data, default=str).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", self.cache_policy(status))
         self.send_header("Content-Length", str(len(response)))
         self.end_headers()
         self.wfile.write(response)

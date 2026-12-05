@@ -12,3 +12,4 @@ backend/*.db
 node_modules/
 .venv/
 !.env.example
+backups/
