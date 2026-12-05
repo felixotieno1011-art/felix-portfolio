@@ -467,6 +467,25 @@ def handle_put(h, path, rid, data):
 
 def handle_delete(h, path, rid):
     audit(h, "DELETE", path)
+    if path.startswith("/api/admin/activity/"):
+        user = h.get_admin()
+        with get_connection() as conn:
+            if path.startswith("/api/admin/activity/row/"):
+                cur = conn.execute("DELETE FROM activity_log WHERE id = ?", (rid,))
+                note = f"entry {rid}"
+            elif path.startswith("/api/admin/activity/older/"):
+                if rid == 0:
+                    cur = conn.execute("DELETE FROM activity_log")
+                    note = "all entries"
+                else:
+                    cur = conn.execute("DELETE FROM activity_log WHERE created < ?",
+                                       (time.time() - rid * 86400,))
+                    note = f"entries older than {rid} days"
+            else:
+                return bad(h, "Not found", 404)
+        log(user, "Cleared activity log", f"{note} ({cur.rowcount} removed)", h.client_ip())
+        h.send_json({"success": True, "removed": cur.rowcount})
+        return True
     for prefix, table, label in (("/api/admin/messages/", "messages", "Message"),
                                  ("/api/admin/profile/", "profile_items", "Item")):
         if path.startswith(prefix):

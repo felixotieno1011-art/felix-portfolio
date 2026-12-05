@@ -323,7 +323,18 @@ select {
     <section class="section">
       <p class="section-label">AUDIT / 07</p>
       <h2 class="section-title">Activity log<span>.</span></h2>
-      <div class="panel"><div id="activity">Loading...</div></div>
+      <div class="panel">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <select id="logAge" aria-label="Delete log entries">
+            <option value="30">Older than 30 days</option>
+            <option value="7">Older than 7 days</option>
+            <option value="1">Older than 1 day</option>
+            <option value="0">All entries</option>
+          </select>
+          <button class="btn btn-outline" type="button" onclick="clearActivity()">Delete entries</button>
+        </div>
+        <div id="activity">Loading...</div>
+      </div>
     </section>
 
     <button class="btn btn-outline" onclick="logout()">Sign out</button>
@@ -826,12 +837,38 @@ async function loadActivity() {
         (entry.detail ? " — " + entry.detail : "") +
         (entry.username ? " (" + entry.username + ")" : "") +
         (entry.ip ? " · " + entry.ip : "");
-      row.appendChild(mk("span", "", text));
+      const cell = mk("span", "");
+      cell.append(text + " ");
+      const del = mkBtn("Delete", "btn-outline", () => deleteLogRow(entry.id));
+      del.style.padding = "1px 10px";
+      del.style.fontSize = ".75rem";
+      cell.appendChild(del);
+      row.appendChild(cell);
       box.appendChild(row);
     });
   } catch (error) {
     box.textContent = error.message;
   }
+}
+
+async function clearActivity() {
+  const days = document.getElementById("logAge").value;
+  const label = days === "0" ? "ALL activity log entries"
+                             : "activity entries older than " + days + " day(s)";
+  if (!confirm("Permanently delete " + label + "?")) return;
+  try {
+    const result = await request("/api/admin/activity/older/" + days, {method: "DELETE"});
+    setStatus(result.removed + " log entries deleted.");
+    loadActivity();
+  } catch (error) {setStatus(error.message);}
+}
+
+async function deleteLogRow(id) {
+  if (!confirm("Delete this log entry?")) return;
+  try {
+    await request("/api/admin/activity/row/" + id, {method: "DELETE"});
+    loadActivity();
+  } catch (error) {setStatus(error.message);}
 }
 
 async function logout() {
