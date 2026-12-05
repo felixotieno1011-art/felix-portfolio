@@ -150,6 +150,20 @@ textarea {min-height:115px;resize:vertical}
   .panel {padding:20px}
   .nav-label {font-size:.62rem}
 }
+select {
+  width:100%;padding:13px 14px;border:1px solid var(--border);
+  border-radius:7px;background:var(--bg);color:var(--text);
+}
+.modal {position:fixed;inset:0;background:rgba(28,27,23,.55);z-index:50;overflow:auto;padding:30px 0}
+.modal-card {background:var(--surface);width:min(760px,92%);margin:auto;border-radius:12px;padding:28px}
+.msg {padding:18px 0;border-top:1px solid var(--border)}
+.msg:first-child {border-top:0}
+.msg.unread {border-left:4px solid var(--accent);padding-left:14px}
+.msg-body {white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 12px}
+.meta {font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted)}
+.log-row {display:grid;grid-template-columns:170px 1fr;gap:2px 14px;padding:9px 0;border-top:1px solid var(--border);font-size:.85rem}
+.log-row:first-child {border-top:0}
+@media(max-width:650px) {.log-row {grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -208,6 +222,10 @@ textarea {min-height:115px;resize:vertical}
             <input id="published" type="checkbox">
             <label for="published">Publish this project</label>
           </div>
+          <div class="check-row">
+            <input id="featured" type="checkbox">
+            <label for="featured">Feature this project (shown first, with a star)</label>
+          </div>
           <button class="btn btn-primary" type="submit">Save project ↗</button>
           <button class="btn btn-outline" type="button" onclick="resetForm()">Clear form</button>
         </form>
@@ -252,6 +270,62 @@ textarea {min-height:115px;resize:vertical}
       </div>
     </section>
 
+    <section class="section">
+      <p class="section-label">INBOX / 04</p>
+      <h2 class="section-title">Messages<span>.</span></h2>
+      <div class="panel"><div id="messages">Loading messages...</div></div>
+    </section>
+
+    <section class="section">
+      <p class="section-label">SITE CONTENT / 05</p>
+      <h2 class="section-title">Skills &amp; experience<span>.</span></h2>
+      <div class="panel">
+        <form id="profileForm">
+          <input id="profileId" type="hidden">
+          <label for="profileKind">Type</label>
+          <select id="profileKind">
+            <option value="skill">Skill group</option>
+            <option value="experience">Experience</option>
+          </select>
+          <label for="profileTitle">Title (skill group name, or job role)</label>
+          <input id="profileTitle" maxlength="150" required>
+          <label for="profileSubtitle">Subtitle (experience only, e.g. Company · 2025)</label>
+          <input id="profileSubtitle" maxlength="200">
+          <label for="profileDetails">Details (skills: list them separated by · ; experience: what you did)</label>
+          <textarea id="profileDetails" maxlength="2000"></textarea>
+          <label for="profileOrder">Order (smaller numbers show first)</label>
+          <input id="profileOrder" type="number" value="0">
+          <br><br>
+          <button class="btn btn-primary" type="submit">Save item ↗</button>
+          <button class="btn btn-outline" type="button" onclick="resetProfileForm()">Clear form</button>
+        </form>
+      </div>
+      <div class="panel"><div id="profileItems">Loading...</div></div>
+    </section>
+
+    <section class="section">
+      <p class="section-label">SECURITY / 06</p>
+      <h2 class="section-title">Change password<span>.</span></h2>
+      <div class="panel">
+        <form id="passwordForm">
+          <label for="currentPassword">Current password</label>
+          <input id="currentPassword" type="password" autocomplete="current-password" required>
+          <label for="newPassword">New password (10+ characters)</label>
+          <input id="newPassword" type="password" autocomplete="new-password" minlength="10" required>
+          <label for="confirmPassword">Repeat new password</label>
+          <input id="confirmPassword" type="password" autocomplete="new-password" minlength="10" required>
+          <br><br>
+          <button class="btn btn-primary" type="submit">Change password ↗</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="section">
+      <p class="section-label">AUDIT / 07</p>
+      <h2 class="section-title">Activity log<span>.</span></h2>
+      <div class="panel"><div id="activity">Loading...</div></div>
+    </section>
+
     <button class="btn btn-outline" onclick="logout()">Sign out</button>
   </section>
 
@@ -261,6 +335,15 @@ textarea {min-height:115px;resize:vertical}
 <footer class="footer">
   <div class="container">FO. — FELIX OTIENO / PRIVATE ADMIN WORKSPACE</div>
 </footer>
+
+<div id="previewModal" class="modal hidden">
+  <div class="modal-card">
+    <button class="btn btn-outline" type="button" onclick="closePreview()">Close ✕</button>
+    <p class="section-label" id="previewLabel"></p>
+    <h2 class="section-title" id="previewTitle"></h2>
+    <div id="previewBody"></div>
+  </div>
+</div>
 
 <script>
 let token = sessionStorage.getItem("adminToken");
@@ -281,6 +364,9 @@ async function request(path, options={}) {
   const response = await fetch(path,{...options,headers});
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Request failed");
+  if ((options.method || "GET") !== "GET" && !path.endsWith("/login")) {
+    setTimeout(loadActivity, 500);
+  }
   return data;
 }
 
@@ -289,6 +375,9 @@ function showDashboard() {
   document.getElementById("dashboard").classList.remove("hidden");
   loadProjects();
   loadPosts();
+  loadMessages();
+  loadProfile();
+  loadActivity();
 }
 
 document.getElementById("loginForm").addEventListener("submit",async event=>{
@@ -341,7 +430,7 @@ async function loadProjects() {
 
       const badge=document.createElement("span");
       badge.className="status"+(project.published?"":" draft");
-      badge.textContent=project.published?"Published":"Draft";
+      badge.textContent=(project.published?"Published":"Draft")+(project.featured?" · ★ Featured":"");
 
       const tags=document.createElement("div");
       tags.className="tags";
@@ -361,7 +450,8 @@ async function loadProjects() {
       remove.textContent="Delete";
       remove.onclick=()=>deleteProject(project.id);
 
-      item.append(number,heading,description,badge,tags,edit,remove);
+      const previewBtn=mkBtn("Preview","btn-outline",()=>previewProject(project));
+      item.append(number,heading,description,badge,tags,edit,previewBtn,remove);
       container.appendChild(item);
     });
   } catch(error) {setStatus(error.message);}
@@ -376,7 +466,8 @@ document.getElementById("projectForm").addEventListener("submit",async event=>{
     technologies:document.getElementById("technologies").value,
     github_url:document.getElementById("github").value,
     image_url:document.getElementById("image").value,
-    published:document.getElementById("published").checked
+    published:document.getElementById("published").checked,
+    featured:document.getElementById("featured").checked
   };
 
   try {
@@ -398,6 +489,7 @@ function editProject(project) {
   document.getElementById("github").value=project.github_url||"";
   document.getElementById("image").value=project.image_url||"";
   document.getElementById("published").checked=Boolean(project.published);
+  document.getElementById("featured").checked=Boolean(project.featured);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -452,7 +544,8 @@ async function loadPosts() {
       deleteButton.textContent = "Delete";
       deleteButton.addEventListener("click", () => deletePost(post.id));
 
-      article.append(heading, preview, statusLabel, editButton, deleteButton);
+      const previewButton = mkBtn("Preview", "btn-outline", () => previewPost(post));
+      article.append(heading, preview, statusLabel, editButton, previewButton, deleteButton);
       container.appendChild(article);
     });
   } catch (error) {
@@ -506,6 +599,238 @@ async function deletePost(id) {
     loadPosts();
   } catch (error) {
     setStatus(error.message);
+  }
+}
+
+function mk(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function mkBtn(label, cls, handler) {
+  const node = mk("button", "btn " + cls, label);
+  node.type = "button";
+  node.onclick = handler;
+  return node;
+}
+
+function parseDate(value) {
+  let text = String(value || "").replace(" ", "T");
+  if (!/(Z|[+-]\d\d:?\d\d)$/i.test(text)) text += "Z";
+  const date = new Date(text);
+  return isNaN(date) ? null : date;
+}
+
+function formatDate(value) {
+  const date = parseDate(value);
+  return date ? date.toLocaleString() : "";
+}
+
+// ----- Preview (drafts included) -----
+function openPreview(label, title, nodes) {
+  document.getElementById("previewLabel").textContent = label;
+  document.getElementById("previewTitle").textContent = title;
+  document.getElementById("previewBody").replaceChildren(...nodes);
+  document.getElementById("previewModal").classList.remove("hidden");
+}
+
+function closePreview() {
+  document.getElementById("previewModal").classList.add("hidden");
+}
+
+function previewProject(project) {
+  const nodes = [];
+  if (/^https?:\/\//i.test(project.image_url || "")) {
+    const img = mk("img");
+    img.src = project.image_url;
+    img.alt = "";
+    img.style.cssText = "max-width:100%;border-radius:8px;margin-bottom:14px";
+    nodes.push(img);
+  }
+  nodes.push(mk("p", "", project.description));
+  const tags = mk("div", "tags");
+  (project.technologies || "").split(",").filter(Boolean)
+    .forEach(t => tags.appendChild(mk("span", "", t.trim())));
+  nodes.push(tags);
+  if (project.github_url) nodes.push(mk("p", "meta", project.github_url));
+  openPreview(
+    "PREVIEW / PROJECT / " + (project.published ? "PUBLISHED" : "DRAFT") +
+      (project.featured ? " / FEATURED" : ""),
+    project.title, nodes);
+}
+
+function previewPost(post) {
+  const body = mk("div", "msg-body", post.content);
+  openPreview(
+    "PREVIEW / ARTICLE / " + (post.published ? "PUBLISHED" : "DRAFT"),
+    post.title, [body]);
+}
+
+// ----- Messages inbox -----
+async function loadMessages() {
+  const box = document.getElementById("messages");
+  try {
+    const items = await request("/api/admin/messages");
+    box.replaceChildren();
+    if (!items.length) {
+      box.textContent = "No messages yet.";
+      return;
+    }
+    const unread = items.filter(m => !m.is_read).length;
+    box.appendChild(mk("p", "meta", items.length + " message(s), " + unread + " unread"));
+
+    items.forEach(m => {
+      const row = mk("div", "msg" + (m.is_read ? "" : " unread"));
+      row.appendChild(mk("strong", "", m.name));
+      row.appendChild(mk("div", "meta", m.email + " · " + formatDate(m.created_at)));
+      row.appendChild(mk("div", "msg-body", m.message));
+
+      const reply = mk("a", "btn btn-outline", "Reply ✉");
+      reply.href = "mailto:" + m.email + "?subject=" + encodeURIComponent("Re: your message");
+
+      row.append(
+        mkBtn(m.is_read ? "Mark unread" : "Mark read", "btn-outline", () => toggleRead(m)),
+        reply,
+        mkBtn("Delete", "btn-danger", () => deleteMessage(m.id)));
+      box.appendChild(row);
+    });
+  } catch (error) {
+    box.textContent = error.message;
+  }
+}
+
+async function toggleRead(message) {
+  try {
+    await request("/api/admin/messages/" + message.id, {
+      method: "PUT", body: JSON.stringify({is_read: !message.is_read})
+    });
+    loadMessages();
+  } catch (error) {setStatus(error.message);}
+}
+
+async function deleteMessage(id) {
+  if (!confirm("Permanently delete this message?")) return;
+  try {
+    await request("/api/admin/messages/" + id, {method: "DELETE"});
+    setStatus("Message deleted.");
+    loadMessages();
+  } catch (error) {setStatus(error.message);}
+}
+
+// ----- Skills and experience -----
+async function loadProfile() {
+  const box = document.getElementById("profileItems");
+  try {
+    const items = await request("/api/admin/profile");
+    box.replaceChildren();
+    if (!items.length) {
+      box.textContent = "Nothing added yet. The public site shows its built-in skills until you add some.";
+      return;
+    }
+    items.forEach(item => {
+      const row = mk("div", "msg");
+      row.appendChild(mk("strong", "", (item.kind === "skill" ? "Skill: " : "Experience: ") + item.title));
+      if (item.subtitle) row.appendChild(mk("div", "meta", item.subtitle));
+      row.appendChild(mk("div", "msg-body", item.details || ""));
+      row.append(
+        mkBtn("Edit", "btn-outline", () => editProfile(item)),
+        mkBtn("Delete", "btn-danger", () => deleteProfile(item.id)));
+      box.appendChild(row);
+    });
+  } catch (error) {
+    box.textContent = error.message;
+  }
+}
+
+document.getElementById("profileForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const id = document.getElementById("profileId").value;
+  const item = {
+    kind: document.getElementById("profileKind").value,
+    title: document.getElementById("profileTitle").value,
+    subtitle: document.getElementById("profileSubtitle").value,
+    details: document.getElementById("profileDetails").value,
+    sort_order: Number(document.getElementById("profileOrder").value) || 0
+  };
+  try {
+    await request(id ? "/api/admin/profile/" + id : "/api/admin/profile", {
+      method: id ? "PUT" : "POST", body: JSON.stringify(item)
+    });
+    setStatus(id ? "Item updated." : "Item added.");
+    resetProfileForm();
+    loadProfile();
+  } catch (error) {setStatus(error.message);}
+});
+
+function editProfile(item) {
+  document.getElementById("profileId").value = item.id;
+  document.getElementById("profileKind").value = item.kind;
+  document.getElementById("profileTitle").value = item.title;
+  document.getElementById("profileSubtitle").value = item.subtitle || "";
+  document.getElementById("profileDetails").value = item.details || "";
+  document.getElementById("profileOrder").value = item.sort_order || 0;
+  document.getElementById("profileForm").scrollIntoView({behavior: "smooth"});
+}
+
+function resetProfileForm() {
+  document.getElementById("profileForm").reset();
+  document.getElementById("profileId").value = "";
+}
+
+async function deleteProfile(id) {
+  if (!confirm("Permanently delete this item?")) return;
+  try {
+    await request("/api/admin/profile/" + id, {method: "DELETE"});
+    setStatus("Item deleted.");
+    loadProfile();
+  } catch (error) {setStatus(error.message);}
+}
+
+// ----- Change password -----
+document.getElementById("passwordForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const current = document.getElementById("currentPassword").value;
+  const next = document.getElementById("newPassword").value;
+  const again = document.getElementById("confirmPassword").value;
+  if (next !== again) {
+    setStatus("The new passwords do not match.");
+    return;
+  }
+  try {
+    const result = await request("/api/admin/password", {
+      method: "POST",
+      body: JSON.stringify({current_password: current, new_password: next})
+    });
+    event.target.reset();
+    setStatus(result.message);
+    loadActivity();
+  } catch (error) {setStatus(error.message);}
+});
+
+// ----- Activity log -----
+async function loadActivity() {
+  const box = document.getElementById("activity");
+  try {
+    const items = await request("/api/admin/activity");
+    box.replaceChildren();
+    if (!items.length) {
+      box.textContent = "No activity recorded yet.";
+      return;
+    }
+    items.forEach(entry => {
+      const row = mk("div", "log-row");
+      row.appendChild(mk("span", "meta", new Date(entry.created * 1000).toLocaleString()));
+      const text = entry.action +
+        (entry.detail ? " — " + entry.detail : "") +
+        (entry.username ? " (" + entry.username + ")" : "") +
+        (entry.ip ? " · " + entry.ip : "");
+      row.appendChild(mk("span", "", text));
+      box.appendChild(row);
+    });
+  } catch (error) {
+    box.textContent = error.message;
   }
 }
 

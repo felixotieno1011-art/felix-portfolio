@@ -19,8 +19,173 @@ document.querySelectorAll(".nav-links a").forEach(link => {
   });
 });
 
+function safeUrl(value) {
+  return /^https?:\/\//i.test(value || "") ? value : "";
+}
 
-// Public blog: display published articles only
+// ---------- Projects (from the database; static HTML stays as fallback) ----------
+async function loadProjects() {
+  const grid = document.getElementById("projectsGrid");
+  if (!grid) return;
+
+  try {
+    const response = await fetch("/api/projects");
+    if (!response.ok) return;
+
+    const projects = await response.json();
+    if (!Array.isArray(projects) || !projects.length) return;
+
+    grid.replaceChildren();
+
+    projects.forEach((project, index) => {
+      const card = document.createElement("article");
+      card.className = "project-card";
+
+      const number = document.createElement("span");
+      number.className = "project-number";
+      number.textContent = project.featured
+        ? "★ FEATURED"
+        : String(index + 1).padStart(2, "0");
+      card.appendChild(number);
+
+      const image = safeUrl(project.image_url);
+      if (image) {
+        const img = document.createElement("img");
+        img.src = image;
+        img.alt = project.title + " screenshot";
+        img.loading = "lazy";
+        img.className = "project-image";
+        card.appendChild(img);
+      }
+
+      const title = document.createElement("h3");
+      title.textContent = project.title;
+      const description = document.createElement("p");
+      description.textContent = project.description;
+      card.append(title, description);
+
+      const techs = (project.technologies || "").split(",")
+        .map(t => t.trim()).filter(Boolean);
+      if (techs.length) {
+        const tags = document.createElement("div");
+        tags.className = "tags";
+        techs.forEach(t => {
+          const tag = document.createElement("span");
+          tag.textContent = t;
+          tags.appendChild(tag);
+        });
+        card.appendChild(tags);
+      }
+
+      const url = safeUrl(project.github_url);
+      if (url) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "View project ↗";
+        card.appendChild(link);
+      }
+
+      grid.appendChild(card);
+    });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// ---------- Skills and experience (editable from admin) ----------
+async function loadProfile() {
+  try {
+    const response = await fetch("/api/profile");
+    if (!response.ok) return;
+    const profile = await response.json();
+
+    const skillsGrid = document.getElementById("skillsGrid");
+    if (skillsGrid && profile.skills && profile.skills.length) {
+      skillsGrid.replaceChildren();
+      profile.skills.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "skill-card";
+        const title = document.createElement("h3");
+        title.textContent = item.title;
+        const details = document.createElement("p");
+        details.textContent = item.details || "";
+        card.append(title, details);
+        skillsGrid.appendChild(card);
+      });
+    }
+
+    const section = document.getElementById("experience");
+    const list = document.getElementById("experienceList");
+    if (section && list && profile.experience && profile.experience.length) {
+      list.replaceChildren();
+      profile.experience.forEach(item => {
+        const entry = document.createElement("article");
+        entry.className = "experience-item";
+        const title = document.createElement("h3");
+        title.textContent = item.title;
+        entry.appendChild(title);
+        if (item.subtitle) {
+          const sub = document.createElement("p");
+          sub.className = "experience-sub";
+          sub.textContent = item.subtitle;
+          entry.appendChild(sub);
+        }
+        if (item.details) {
+          const text = document.createElement("p");
+          text.textContent = item.details;
+          entry.appendChild(text);
+        }
+        list.appendChild(entry);
+      });
+      section.hidden = false;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// ---------- Public blog with search ----------
+let allPosts = [];
+
+function renderPosts(posts) {
+  const container = document.getElementById("blogPosts");
+  container.replaceChildren();
+
+  if (!posts.length) {
+    container.textContent = allPosts.length
+      ? "No articles match your search."
+      : "New articles coming soon.";
+    return;
+  }
+
+  posts.forEach(post => {
+    const article = document.createElement("article");
+    article.className = "project-card";
+
+    const number = document.createElement("span");
+    number.className = "project-number";
+    number.textContent = "INSIGHT";
+
+    const title = document.createElement("h3");
+    title.textContent = post.title;
+
+    const excerpt = document.createElement("p");
+    excerpt.textContent = post.content.slice(0, 220) +
+      (post.content.length > 220 ? "..." : "");
+
+    article.append(number, title, excerpt);
+
+    article.style.cursor = "pointer";
+    article.addEventListener("click", () => {
+      window.location.href = "post.html?id=" + encodeURIComponent(post.id);
+    });
+
+    container.appendChild(article);
+  });
+}
+
 async function loadBlogPosts() {
   const container = document.getElementById("blogPosts");
 
@@ -31,38 +196,9 @@ async function loadBlogPosts() {
       throw new Error("Unable to load articles.");
     }
 
-    const posts = await response.json();
-    container.replaceChildren();
-
-    if (!posts.length) {
-      container.textContent = "New articles coming soon.";
-      return;
-    }
-
-    posts.forEach(post => {
-      const article = document.createElement("article");
-      article.className = "project-card";
-
-      const number = document.createElement("span");
-      number.className = "project-number";
-      number.textContent = "INSIGHT";
-
-      const title = document.createElement("h3");
-      title.textContent = post.title;
-
-      const excerpt = document.createElement("p");
-      excerpt.textContent = post.content.slice(0, 220) +
-        (post.content.length > 220 ? "..." : "");
-
-      article.append(number, title, excerpt);
-
-      article.style.cursor = "pointer";
-      article.addEventListener("click", () => {
-        window.location.href = "post.html?id=" + encodeURIComponent(post.id);
-      });
-
-      container.appendChild(article);
-    });
+    allPosts = await response.json();
+    allPosts.sort((a, b) => b.id - a.id);
+    renderPosts(allPosts);
 
   } catch (error) {
     container.textContent = "Articles are temporarily unavailable.";
@@ -70,4 +206,48 @@ async function loadBlogPosts() {
   }
 }
 
+const searchBox = document.getElementById("blogSearch");
+if (searchBox) {
+  searchBox.addEventListener("input", () => {
+    const query = searchBox.value.trim().toLowerCase();
+    renderPosts(!query ? allPosts : allPosts.filter(post =>
+      (post.title + " " + post.content).toLowerCase().includes(query)));
+  });
+}
+
+// ---------- Contact form ----------
+const contactForm = document.getElementById("contactForm");
+if (contactForm) {
+  contactForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const note = document.getElementById("contactStatus");
+    const button = contactForm.querySelector("button");
+    note.textContent = "Sending...";
+    button.disabled = true;
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          name: document.getElementById("contactName").value,
+          email: document.getElementById("contactEmail").value,
+          message: document.getElementById("contactMessage").value,
+          website: document.getElementById("contactWebsite").value
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not send.");
+      contactForm.reset();
+      note.textContent = "Thanks! Your message was sent.";
+    } catch (error) {
+      note.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+loadProjects();
+loadProfile();
 loadBlogPosts();

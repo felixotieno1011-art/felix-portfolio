@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from app.database import initialize_database, get_connection
 from app.admin import authenticate_admin
+from app import extra
 from app.security import (
     create_session, verify_session, delete_session,
     login_is_limited, record_failed_login, clear_login_attempts,
@@ -111,6 +112,9 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Not found"}, 404)
 
 
+        if extra.handle_get(self, path):
+            return
+
         if path == "/api/health":
             return self.send_json({"status": "ok"})
 
@@ -213,6 +217,9 @@ class PortfolioHandler(BaseHTTPRequestHandler):
 
         try:
             data = self.read_data()
+
+            if extra.handle_post(self, path, data):
+                return
 
             if path == "/api/admin/login":
                 ip = self.client_ip()
@@ -333,6 +340,9 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             record_id = int(path.rsplit("/", 1)[-1])
             data = self.read_data()
 
+            if extra.handle_put(self, path, record_id, data):
+                return
+
             if path.startswith("/api/admin/posts/"):
                 table = "posts"
                 with get_connection() as conn:
@@ -428,6 +438,9 @@ class PortfolioHandler(BaseHTTPRequestHandler):
 
         try:
             record_id = int(path.rsplit("/", 1)[-1])
+
+            if extra.handle_delete(self, path, record_id):
+                return
 
             if path.startswith("/api/admin/posts/"):
                 table = "posts"
