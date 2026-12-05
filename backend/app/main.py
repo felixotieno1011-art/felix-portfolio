@@ -90,7 +90,40 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         return verify_session(auth[7:])
 
 
+    def _safe(self, handler):
+        try:
+            handler()
+        except Exception as exc:
+            print("request failed:", repr(exc))
+            try:
+                self.send_json({"error": "Server error"}, 500)
+            except Exception:
+                pass
+
     def do_GET(self):
+        self._safe(self._do_GET)
+
+    def do_POST(self):
+        self._safe(self._do_POST)
+
+    def do_PUT(self):
+        self._safe(self._do_PUT)
+
+    def do_DELETE(self):
+        self._safe(self._do_DELETE)
+
+    def do_HEAD(self):
+        import io
+        real = self.wfile
+        buf = io.BytesIO()
+        self.wfile = buf
+        try:
+            self._safe(self._do_GET)
+        finally:
+            self.wfile = real
+        real.write(buf.getvalue().split(b"\r\n\r\n", 1)[0] + b"\r\n\r\n")
+
+    def _do_GET(self):
 
         path = urlparse(self.path).path
 
@@ -101,6 +134,8 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 content = admin_file.read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Robots-Tag", "noindex, nofollow")
                 self.send_header("Content-Length", str(len(content)))
                 self.end_headers()
                 self.wfile.write(content)
@@ -212,7 +247,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         else:
             self.send_json({"error": "Not found"}, 404)
 
-    def do_POST(self):
+    def _do_POST(self):
         path = urlparse(self.path).path
 
         try:
@@ -221,69 +256,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
             if extra.handle_post(self, path, data):
                 return
 
-            if path == "/api/admin/login":
-                ip = self.client_ip()
-
-                if login_is_limited(ip):
-                    return self.send_json(
-                        {"error": "Too many failed attempts. Try again in 15 minutes."},
-                        429
-                    )
-
-                username = data.get("username", "")
-                password = data.get("password", "")
-
-                if authenticate_admin(username, password):
-                    clear_login_attempts(ip)
-                    token = create_session(username)
-                    self.send_json({
-                        "success": True,
-                        "token": token
-                    })
-                else:
-                    record_failed_login(ip)
-                    self.send_json(
-                        {"error": "Invalid credentials"}, 401
-                    )
-
-            elif path == "/api/admin/projects":
-                if not self.get_admin():
-                    return self.send_json(
-                        {"error": "Unauthorized"}, 401
-                    )
-
-                title = str(data.get("title", "")).strip()
-                description = str(data.get("description", "")).strip()
-
-                if not title or not description:
-                    return self.send_json({
-                        "error": "Title and description are required"
-                    }, 400)
-
-                with get_connection() as conn:
-                    cursor = conn.execute("""
-                        INSERT INTO projects
-                        (title, description, technologies,
-                         github_url, image_url, published)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                    """, (
-                        title,
-                        description,
-                        data.get("technologies", ""),
-                        data.get("github_url", ""),
-                        data.get("image_url", ""),
-                        int(bool(data.get("published", False)))
-                    ))
-
-                    project_id = cursor.lastrowid
-
-                self.send_json({
-                    "success": True,
-                    "project_id": project_id,
-                    "message": "Project created"
-                }, 201)
-
-            elif path == "/api/admin/posts":
+            if path == "/api/admin/posts":
                 if not self.get_admin():
                     return self.send_json(
                         {"error": "Unauthorized"}, 401
@@ -330,7 +303,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, json.JSONDecodeError):
             self.send_json({"error": "Invalid request data"}, 400)
 
-    def do_PUT(self):
+    def _do_PUT(self):
         path = urlparse(self.path).path
 
         if not self.get_admin():
@@ -380,48 +353,6 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                     "message": "Article updated"
                 })
 
-            if path.startswith("/api/admin/projects/"):
-                with get_connection() as conn:
-                    existing = conn.execute(
-                        "SELECT * FROM projects WHERE id = ?",
-                        (record_id,)
-                    ).fetchone()
-
-                    if not existing:
-                        return self.send_json(
-                            {"error": "Project not found"}, 404
-                        )
-
-                    title = str(data.get("title", existing["title"])).strip()
-                    description = str(
-                        data.get("description", existing["description"])
-                    ).strip()
-
-                    if not title or not description:
-                        return self.send_json({
-                            "error": "Title and description are required"
-                        }, 400)
-
-                    conn.execute("""
-                        UPDATE projects
-                        SET title = ?, description = ?, technologies = ?,
-                            github_url = ?, image_url = ?, published = ?
-                        WHERE id = ?
-                    """, (
-                        title,
-                        description,
-                        data.get("technologies", existing["technologies"]),
-                        data.get("github_url", existing["github_url"]),
-                        data.get("image_url", existing["image_url"]),
-                        int(bool(data.get("published", existing["published"]))),
-                        record_id
-                    ))
-
-                return self.send_json({
-                    "success": True,
-                    "message": "Project updated"
-                })
-
             return self.send_json({"error": "Not found"}, 404)
 
         except RequestTooLargeError:
@@ -430,7 +361,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         except (ValueError, TypeError, json.JSONDecodeError):
             self.send_json({"error": "Invalid request"}, 400)
 
-    def do_DELETE(self):
+    def _do_DELETE(self):
         path = urlparse(self.path).path
 
         if not self.get_admin():

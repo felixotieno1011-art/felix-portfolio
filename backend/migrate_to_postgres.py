@@ -5,12 +5,15 @@ import sys
 import psycopg
 from psycopg.rows import dict_row
 
+# Data tables only. sessions, login_attempts and rate_events are temporary,
+# so they are not copied (everyone just signs in again).
 TABLES = {
-    "projects": ["id", "title", "description", "technologies",
-                 "github_url", "image_url", "published", "created_at"],
+    "projects": ["id", "title", "description", "technologies", "github_url",
+                 "image_url", "published", "featured", "created_at"],
     "posts": ["id", "title", "content", "published", "created_at"],
-    "messages": ["id", "name", "email", "message", "created_at"],
+    "messages": ["id", "name", "email", "message", "is_read", "ip", "created_at"],
     "admins": ["id", "username", "password_hash", "created_at"],
+    "profile_items": ["id", "kind", "title", "subtitle", "details", "sort_order"],
 }
 
 src_path = sys.argv[1] if len(sys.argv) > 1 else "portfolio.db"
@@ -23,6 +26,12 @@ if not os.path.exists(src_path):
 
 src = sqlite3.connect(f"file:{src_path}?mode=ro", uri=True)
 src.row_factory = sqlite3.Row
+
+
+def source_columns(table):
+    have = {r["name"] for r in src.execute(f"PRAGMA table_info({table})")}
+    return [c for c in TABLES[table] if c in have]
+
 
 from app.database import initialize_database
 initialize_database()
@@ -37,7 +46,11 @@ with psycopg.connect(url, row_factory=dict_row) as pg:
         for t in TABLES:
             pg.execute(f"TRUNCATE {t} RESTART IDENTITY")
 
-    for t, cols in TABLES.items():
+    for t in TABLES:
+        cols = source_columns(t)
+        if not cols:
+            print(f"skipped {t} (not in SQLite file)")
+            continue
         rows = src.execute(f"SELECT {', '.join(cols)} FROM {t}").fetchall()
         ph = ", ".join(["%s"] * len(cols))
         for r in rows:
@@ -54,7 +67,10 @@ with psycopg.connect(url, row_factory=dict_row) as pg:
 
 bad = False
 with psycopg.connect(url, row_factory=dict_row) as pg:
-    for t, cols in TABLES.items():
+    for t in TABLES:
+        cols = source_columns(t)
+        if not cols:
+            continue
         s_rows = src.execute(f"SELECT {', '.join(cols)} FROM {t} ORDER BY id").fetchall()
         p_rows = pg.execute(f"SELECT {', '.join(cols)} FROM {t} ORDER BY id").fetchall()
         same = len(s_rows) == len(p_rows) and all(

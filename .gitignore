@@ -11,3 +11,4 @@ backend/*.db
 .env.local
 node_modules/
 .venv/
+!.env.example
