@@ -121,6 +121,20 @@ def clean_url(value):
     return value
 
 
+def to_bool(value):
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return bool(value)
+
+
+def post_error(title, content):
+    if len(title) > 200:
+        return "Title must be 200 characters or fewer"
+    if len(content) > 100000:
+        return "Content must be 100,000 characters or fewer"
+    return None
+
+
 # ---------- projects ----------
 
 def project_values(data, existing=None):
@@ -133,13 +147,18 @@ def project_values(data, existing=None):
     description = str(pick("description") or "").strip()
     if not title or not description:
         return "Title and description are required"
+    technologies = str(pick("technologies") or "").strip()
+    if len(title) > 200 or len(description) > 5000 or len(technologies) > 500:
+        return "Title, description or technologies text is too long"
     github, image = clean_url(pick("github_url")), clean_url(pick("image_url"))
     if github is None or image is None:
         return "URLs must start with http:// or https://"
+    if len(github) > 500 or len(image) > 500:
+        return "URLs are too long"
     featured = data["featured"] if "featured" in data else (existing["featured"] if existing else 0)
     published = data["published"] if "published" in data else (existing["published"] if existing else 0)
     return (title, description, str(pick("technologies") or "").strip(),
-            github, image, int(bool(published)), int(bool(featured)))
+            github, image, int(to_bool(published)), int(to_bool(featured)))
 
 
 def create_project(h, data):
@@ -309,8 +328,13 @@ def change_password(h, data):
         return bad(h, "New password must be at least 10 characters.")
     if new == current:
         return bad(h, "New password must be different.")
+    ip = h.client_ip()
+    if login_is_limited(ip):
+        return bad(h, "Too many failed attempts. Try again in 15 minutes.", 429)
     if not authenticate_admin(user, current):
+        record_failed_login(ip)
         return bad(h, "Current password is incorrect.", 403)
+    clear_login_attempts(ip)
 
     token = h.headers.get("Authorization", "")[7:]
     with get_connection() as conn:
@@ -457,7 +481,7 @@ def handle_put(h, path, rid, data):
     if path.startswith("/api/admin/messages/"):
         with get_connection() as conn:
             cur = conn.execute("UPDATE messages SET is_read = ? WHERE id = ?",
-                               (int(bool(data.get("is_read", True))), rid))
+                               (int(to_bool(data.get("is_read", True))), rid))
         if cur.rowcount == 0:
             return bad(h, "Message not found", 404)
         h.send_json({"success": True})

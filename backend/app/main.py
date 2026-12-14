@@ -85,7 +85,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 value = self.headers.get(header, "").split(",")[0].strip()
                 if value:
                     return value
-        else:
+        elif os.environ.get("TRUST_PROXY_HEADERS"):
             for header in ("CF-Connecting-IP", "True-Client-IP"):
                 value = self.headers.get(header, "").strip()
                 if value:
@@ -175,7 +175,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
         elif path == "/api/posts":
             with get_connection() as conn:
                 rows = conn.execute(
-                    "SELECT * FROM posts WHERE published = 1"
+                    "SELECT * FROM posts WHERE published = 1 ORDER BY id DESC"
                 ).fetchall()
 
             self.send_json([dict(row) for row in rows])
@@ -232,6 +232,8 @@ class PortfolioHandler(BaseHTTPRequestHandler):
 
         elif path == "/" or not path.startswith("/api/"):
             relative_path = "index.html" if path == "/" else unquote(path.lstrip("/"))
+            if "\x00" in relative_path:
+                return self.send_json({"error": "Not found"}, 404)
             file_path = (PUBLIC_DIR / relative_path).resolve()
 
             if not file_path.is_relative_to(PUBLIC_DIR.resolve()) or not file_path.is_file():
@@ -245,7 +247,13 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 ".png": "image/png",
                 ".jpg": "image/jpeg",
                 ".jpeg": "image/jpeg",
-                ".svg": "image/svg+xml"
+                ".svg": "image/svg+xml",
+                ".webp": "image/webp",
+                ".ico": "image/x-icon",
+                ".json": "application/json",
+                ".txt": "text/plain; charset=utf-8",
+                ".woff2": "font/woff2",
+                ".xml": "application/xml"
             }
 
             content = file_path.read_bytes()
@@ -281,6 +289,10 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                         "error": "Title and content are required"
                     }, 400)
 
+                problem = extra.post_error(title, content)
+                if problem:
+                    return self.send_json({"error": problem}, 400)
+
                 with get_connection() as conn:
                     cursor = conn.execute("""
                         INSERT INTO posts (title, content, published)
@@ -288,7 +300,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                     """, (
                         title,
                         content,
-                        int(bool(data.get("published", False)))
+                        int(extra.to_bool(data.get("published", False)))
                     ))
 
                 self.send_json({
@@ -348,6 +360,10 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                             "error": "Title and content are required"
                         }, 400)
 
+                    problem = extra.post_error(title, content)
+                    if problem:
+                        return self.send_json({"error": problem}, 400)
+
                     conn.execute("""
                         UPDATE posts
                         SET title = ?, content = ?, published = ?
@@ -355,7 +371,7 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                     """, (
                         title,
                         content,
-                        int(bool(data.get("published", existing["published"]))),
+                        int(extra.to_bool(data.get("published", existing["published"]))),
                         record_id
                     ))
 
