@@ -1,5 +1,6 @@
 """Extra features: contact inbox, featured projects, profile editor,
 password change, activity log, security alerts and the RSS feed."""
+import base64
 import json
 import os
 import re
@@ -86,7 +87,7 @@ def log(username, action, detail, ip):
         print("activity log failed:", exc)
 
 
-NOUNS = {"posts": "article", "projects": "project", "messages": "message", "profile": "profile item"}
+NOUNS = {"posts": "article", "projects": "project", "messages": "message", "profile": "profile item", "images": "photo"}
 VERBS = {"POST": "Created", "PUT": "Updated", "DELETE": "Deleted"}
 
 
@@ -189,6 +190,48 @@ def update_project(h, rid, data):
             "UPDATE projects SET title = ?, description = ?, technologies = ?, github_url = ?, "
             "image_url = ?, published = ?, featured = ?, demo_url = ? WHERE id = ?", values + (rid,))
     h.send_json({"success": True, "message": "Project updated"})
+    return True
+
+
+# ---------- photos uploaded from the admin page ----------
+
+MAX_IMAGE_BYTES = 600 * 1024
+MAX_IMAGES = 100
+
+
+def create_image(h, data):
+    if not h.get_admin():
+        return unauthorized(h)
+    try:
+        raw = base64.b64decode(str(data.get("data", "")), validate=True)
+    except ValueError:
+        return bad(h, "Invalid photo data")
+    if not raw.startswith(b"\xff\xd8\xff"):
+        return bad(h, "Only JPEG photos are accepted")
+    if len(raw) > MAX_IMAGE_BYTES:
+        return bad(h, "Photo is too large")
+    with get_connection() as conn:
+        if conn.execute("SELECT COUNT(*) AS n FROM images").fetchone()["n"] >= MAX_IMAGES:
+            return bad(h, "Photo limit reached. Delete some old photos first.")
+        cur = conn.execute("INSERT INTO images (data) VALUES (?)", (base64.b64encode(raw).decode(),))
+    h.send_json({"success": True, "id": cur.lastrowid,
+                 "url": f"{base_url(h)}/api/images/{cur.lastrowid}.jpg"}, 201)
+    return True
+
+
+def serve_image(h, rid):
+    with get_connection() as conn:
+        row = conn.execute("SELECT data FROM images WHERE id = ?", (rid,)).fetchone()
+    if not row:
+        return bad(h, "Not found", 404)
+    body = base64.b64decode(row["data"])
+    h.send_response(200)
+    h.send_header("Content-Type", "image/jpeg")
+    h.send_header("X-Content-Type-Options", "nosniff")
+    h.send_header("Content-Length", str(len(body)))
+    h.send_header("Cache-Control", "public, max-age=86400, s-maxage=86400")
+    h.end_headers()
+    h.wfile.write(body)
     return True
 
 
@@ -416,6 +459,17 @@ def sitemap(h):
 # ---------- routing hooks used by main.py ----------
 
 def handle_get(h, path):
+    photo = re.match(r"^/api/images/(\d{1,9})\.jpg$", path)
+    if photo:
+        return serve_image(h, int(photo.group(1)))
+    if path == "/api/admin/images":
+        if not h.get_admin():
+            return unauthorized(h)
+        with get_connection() as conn:
+            rows = conn.execute("SELECT id FROM images ORDER BY id DESC").fetchall()
+        h.send_json([{"id": r["id"], "url": f"{base_url(h)}/api/images/{r['id']}.jpg"} for r in rows])
+        return True
+
     if path == "/api/projects":
         with get_connection() as conn:
             rows = conn.execute(
@@ -472,6 +526,8 @@ def handle_post(h, path, data):
         return create_project(h, data)
     if path == "/api/admin/profile":
         return create_profile(h, data)
+    if path == "/api/admin/images":
+        return create_image(h, data)
     return False
 
 
@@ -514,7 +570,8 @@ def handle_delete(h, path, rid):
         h.send_json({"success": True, "removed": cur.rowcount})
         return True
     for prefix, table, label in (("/api/admin/messages/", "messages", "Message"),
-                                 ("/api/admin/profile/", "profile_items", "Item")):
+                                 ("/api/admin/profile/", "profile_items", "Item"),
+                                 ("/api/admin/images/", "images", "Photo")):
         if path.startswith(prefix):
             with get_connection() as conn:
                 cur = conn.execute(f"DELETE FROM {table} WHERE id = ?", (rid,))
