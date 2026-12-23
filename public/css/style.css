@@ -175,3 +175,7 @@ main { counter-reset: section; }
 
 /* the contact section lays out its inner container, not itself */
 .section.contact-section { display: block; }
+
+/* whole project card is pressable; other buttons stay on top */
+.project-links a:first-child::after { content: ""; position: absolute; inset: 0; }
+.project-links a:not(:first-child) { position: relative; z-index: 1; }
