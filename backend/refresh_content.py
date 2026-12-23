@@ -4,24 +4,24 @@ from app.database import get_connection, initialize_database
 def norm(t): return re.sub(r"[^a-z0-9]", "", t.lower())
 
 PROJECTS = [
- ("FelPesa — Digital Wallet",
-  "Kenyan fintech sandbox featuring digital wallets, secure transfers, PayBill, Till payments, airtime, M-Pesa sandbox integration and a double-entry transaction ledger. Uses idempotency keys, row locking to prevent double-spends and M-Pesa Daraja callback verification. 110 passing tests. Sandbox project. No real customer funds are held.",
-  "FastAPI, PostgreSQL, Redis, React, TypeScript, Docker", "https://github.com/felixotieno1011-art/Felpesa", 1),
- ("FelChat — AI Security Assistant",
-  "AI-powered security assistant with live chat, CVE search using pgvector RAG over a database of 500+ CVEs, AI log analysis, JWT authentication and prompt injection defences.",
-  "FastAPI, PostgreSQL, pgvector, Redis, Groq", "https://github.com/felixotieno1011-art/felchat", 1),
- ("Zero-Trust API Gateway",
-  "Secure reverse proxy with JWT authentication, a custom web application firewall and Redis-backed rate limiting to protect backend microservices. 69 passing tests run in a GitHub Actions CI pipeline.",
-  "Node.js, Redis, JWT, WAF, GitHub Actions", "https://github.com/felixotieno1011-art/zero-trust-gateway", 1),
- ("Cloud-Native SIEM",
-  "Security monitoring platform with WebSocket streaming of system metrics and authentication logs, real-time detection rules and a React security-alert dashboard.",
-  "Python, FastAPI, React, PostgreSQL, Redis", "https://github.com/felixotieno1011-art/cloud-native-siem", 0),
- ("DevSecOps Honeypot Factory",
-  "Infrastructure-as-code workflow (Ansible, Docker, GitHub Actions) that deploys a Cowrie SSH honeypot and automates collection and analysis of its logs.",
-  "Cowrie, Ansible, Docker, GitHub Actions", "https://github.com/felixotieno1011-art/honeypot-factory", 0),
- ("Recon Platform",
-  "Automated vulnerability scanning platform with strict allowlist-based scope enforcement so scans stay within authorised targets. Built with Starlette, Redis and arq. 24 passing tests.",
-  "Starlette, Redis, arq, SQLite, React", "https://github.com/felixotieno1011-art/recon-platform", 0),
+ ('FelPesa — Digital Wallet',
+  'Kenyan fintech sandbox with wallets, transfers, PayBill, Till, airtime and M-Pesa sandbox payments on a double-entry ledger. Idempotency keys and row locking prevent double-spends; top-ups are credited only after a callback and a confirming status query. 110 passing tests. Sandbox project. No real customer funds are held.',
+  'FastAPI, PostgreSQL, Redis, React, TypeScript, Docker', "https://github.com/felixotieno1011-art/Felpesa", 1),
+ ('Zero-Trust API Gateway',
+  "Reverse proxy that puts JWT authentication, a custom web application firewall, Redis sliding-window rate limiting and audit logging in front of backend services. Reusing a rotated refresh token revokes all of that user's sessions. 69 passing tests in GitHub Actions CI.",
+  'Python, Starlette, Redis, PostgreSQL, JWT, WAF', "https://github.com/felixotieno1011-art/zero-trust-gateway", 1),
+ ('FelChat — AI Security Assistant',
+  'AI security assistant with live chat, CVE search using pgvector RAG over 500 NIST CVEs, log analysis for brute-force and path-traversal attempts, JWT authentication and prompt-injection defenses.',
+  'FastAPI, PostgreSQL, pgvector, Redis, Groq', "https://github.com/felixotieno1011-art/felchat", 1),
+ ('Cloud-Native SIEM',
+  'An agent streams system metrics, open ports and auth logs over WebSockets to a backend with five real-time detection rules and a React alert dashboard. 33 tests run in CI.',
+  'Python, Starlette, React, PostgreSQL, Redis', "https://github.com/felixotieno1011-art/cloud-native-siem", 0),
+ ('DevSecOps Honeypot Factory',
+  'Pipeline demonstration that builds a Cowrie SSH honeypot with GitHub Actions, deploys it with Ansible and analyzes its JSON logs. The analysis is exercised on synthetic demo data.',
+  'Cowrie, Ansible, Docker, GitHub Actions', "https://github.com/felixotieno1011-art/honeypot-factory", 0),
+ ('Recon Platform',
+  'Automated vulnerability scanning platform with strict allowlist-based scope enforcement so scans stay within authorized targets. 24 passing tests.',
+  'Starlette, Redis, arq, SQLite, React', "https://github.com/felixotieno1011-art/recon-platform", 0),
 ]
 SKILLS = [
  ("Backend", "Python · FastAPI · Node.js · PostgreSQL · Redis"),
@@ -32,8 +32,6 @@ SKILLS = [
 EXPERIENCE = [
  ("Open-source contributor — datayoga-io/tracemodel", "Pull Request #49 · merged into main",
   "Authored the official CONTRIBUTING.md for this Python library, covering development setup, testing, documentation standards and licensing."),
- ("Security & backend engineering projects", "FelPesa · FelChat · Zero-Trust Gateway · SIEM · Honeypot Factory · Recon Platform",
-  "Six projects spanning authentication, WAF and rate limiting, ledger integrity, CVE search with RAG, security monitoring and automated infrastructure. Automated test suites: 110 tests (FelPesa), 69 tests in GitHub Actions CI (Zero-Trust Gateway), 24 tests (Recon Platform)."),
 ]
 
 POST_TITLE = "Preventing double-spends: idempotency keys and row locking in a wallet ledger"
@@ -66,13 +64,15 @@ Callbacks from a payment provider are inbound requests like any other, so they m
 
 TESTING IT
 
-These behaviours are only trustworthy if they are tested. The FelPesa suite currently has 110 passing tests, and the idempotency and concurrency cases are the ones I would not ship without.
+These behaviors are only trustworthy if they are tested. The FelPesa suite currently has 110 passing tests, and the idempotency and concurrency cases are the ones I would not ship without.
 
 The code is on GitHub: github.com/felixotieno1011-art/Felpesa
 """
 
 initialize_database()
 with get_connection() as conn:
+    # this entry only repeated the project cards
+    conn.execute("DELETE FROM profile_items WHERE kind = 'experience' AND title = ?", ("Security & backend engineering projects",))
     have = {norm(r["title"]): r["id"] for r in conn.execute("SELECT id, title FROM projects").fetchall()}
     for title, desc, tech, url, feat in PROJECTS:
         if norm(title) in have:

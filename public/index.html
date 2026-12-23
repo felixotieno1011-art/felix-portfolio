@@ -30,10 +30,10 @@
       </button>
 
       <div class="nav-links" id="navLinks">
+        <a href="#projects">Projects</a>
         <a href="#about">About</a>
         <a href="#skills">Skills</a>
-        <a href="#projects">Projects</a>
-        <a href="#blog">Blog</a>
+        <a href="#blog" id="blogNav" hidden>Blog</a>
         <a href="#contact">Contact</a>
       </div>
     </nav>
@@ -66,7 +66,8 @@
      download>
      Download CV ↓
   </a> 
-      <a href="#contact" class="btn btn-outline">Get in touch</a>
+      <a href="https://github.com/felixotieno1011-art" class="btn btn-outline" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <a href="https://linkedin.com/in/felix-otieno-967b46392" class="btn btn-outline" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
       </div>
 
       <div class="hero-meta">
@@ -76,8 +77,77 @@
       </div>
     </section>
 
+    <section class="section container" id="projects">
+      <p class="section-label">SELECTED WORK</p>
+      <h2 class="section-title">Projects built to <span>solve problems.</span></h2>
+
+      <div class="projects-grid" id="projectsGrid">
+        <article class="project-card is-featured">
+          <div class="project-body">
+            <span class="project-number">01</span>
+            <h3>FelPesa — Digital Wallet</h3>
+            <p>Kenyan fintech sandbox with wallets, transfers, PayBill, Till, airtime and M-Pesa sandbox payments on a double-entry ledger. Idempotency keys and row locking prevent double-spends; top-ups are credited only after a callback and a confirming status query. 110 passing tests.</p>
+            <div class="tags"><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>React</span><span>TypeScript</span><span>Docker</span></div>
+            <div class="project-links"><a class="btn btn-primary btn-small" href="https://github.com/felixotieno1011-art/Felpesa" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a></div>
+            <p class="project-note">Sandbox project. No real customer funds are held.</p>
+          </div>
+          <img class="project-image" src="img/felpesa.svg" alt="FelPesa architecture diagram" loading="lazy">
+        </article>
+        <article class="project-card is-featured">
+          <div class="project-body">
+            <span class="project-number">02</span>
+            <h3>Zero-Trust API Gateway</h3>
+            <p>Reverse proxy that puts JWT authentication, a custom web application firewall, Redis sliding-window rate limiting and audit logging in front of backend services. Reusing a rotated refresh token revokes all of that user's sessions. 69 passing tests in GitHub Actions CI.</p>
+            <div class="tags"><span>Python</span><span>Starlette</span><span>Redis</span><span>PostgreSQL</span><span>JWT</span><span>WAF</span></div>
+            <div class="project-links"><a class="btn btn-primary btn-small" href="https://github.com/felixotieno1011-art/zero-trust-gateway" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a></div>
+          </div>
+          <img class="project-image" src="img/zero-trust.svg" alt="Zero-Trust Gateway request path diagram" loading="lazy">
+        </article>
+        <article class="project-card is-featured">
+          <div class="project-body">
+            <span class="project-number">03</span>
+            <h3>FelChat — AI Security Assistant</h3>
+            <p>AI security assistant with live chat, CVE search using pgvector RAG over 500 NIST CVEs, log analysis for brute-force and path-traversal attempts, JWT authentication and prompt-injection defenses.</p>
+            <div class="tags"><span>FastAPI</span><span>PostgreSQL</span><span>pgvector</span><span>Redis</span><span>Groq</span></div>
+            <div class="project-links"><a class="btn btn-primary btn-small" href="https://github.com/felixotieno1011-art/felchat" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a></div>
+          </div>
+          <img class="project-image" src="img/felchat.svg" alt="FelChat request pipeline diagram" loading="lazy">
+        </article>
+        <article class="project-card">
+          <div class="project-body">
+            <span class="project-number">04</span>
+            <h3>Cloud-Native SIEM</h3>
+            <p>An agent streams system metrics, open ports and auth logs over WebSockets to a backend with five real-time detection rules and a React alert dashboard. 33 tests run in CI.</p>
+            <div class="tags"><span>Python</span><span>Starlette</span><span>React</span><span>PostgreSQL</span><span>Redis</span></div>
+            <div class="project-links"><a class="btn btn-primary btn-small" href="https://github.com/felixotieno1011-art/cloud-native-siem" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a></div>
+          </div>
+          <img class="project-image" src="img/siem.svg" alt="SIEM data flow diagram" loading="lazy">
+        </article>
+        <article class="project-card">
+          <div class="project-body">
+            <span class="project-number">05</span>
+            <h3>DevSecOps Honeypot Factory</h3>
+            <p>Pipeline demonstration that builds a Cowrie SSH honeypot with GitHub Actions, deploys it with Ansible and analyzes its JSON logs. The analysis is exercised on synthetic demo data.</p>
+            <div class="tags"><span>Cowrie</span><span>Ansible</span><span>Docker</span><span>GitHub Actions</span></div>
+            <div class="project-links"><a class="btn btn-primary btn-small" href="https://github.com/felixotieno1011-art/honeypot-factory" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a></div>
+          </div>
+          <img class="project-image" src="img/honeypot.svg" alt="Honeypot pipeline diagram" loading="lazy">
+        </article>
+        <article class="project-card">
+          <div class="project-body">
+            <span class="project-number">06</span>
+            <h3>Recon Platform</h3>
+            <p>Automated vulnerability scanning platform with strict allowlist-based scope enforcement so scans stay within authorized targets. 24 passing tests.</p>
+            <div class="tags"><span>Starlette</span><span>Redis</span><span>arq</span><span>SQLite</span><span>React</span></div>
+            <div class="project-links"><a class="btn btn-primary btn-small" href="https://github.com/felixotieno1011-art/recon-platform" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a></div>
+          </div>
+          <img class="project-image" src="img/recon.svg" alt="Recon Platform architecture diagram" loading="lazy">
+        </article>
+      </div>
+    </section>
+
     <section class="section container" id="about">
-      <p class="section-label">01 / ABOUT</p>
+      <p class="section-label">ABOUT &amp; TOOLKIT</p>
       <h2 class="section-title">Engineering with <span>security in mind.</span></h2>
 
       <p class="section-description">
@@ -87,13 +157,10 @@
         analysis tools. I don't just write code; I build systems,
         secure them, attempt to break them, and document the process.
       </p>
-    </section>
-
-    <section class="section container" id="skills">
-      <p class="section-label">02 / EXPERTISE</p>
-      <h2 class="section-title">Technical <span>toolkit.</span></h2>
-
-      <div class="skills-grid" id="skillsGrid">
+    
+      <div class="toolkit" id="skills">
+        <h3 class="toolkit-title">Technical toolkit</h3>
+        <div class="skills-grid" id="skillsGrid">
         <article class="skill-card">
           <h3>Backend</h3>
           <p>Python · FastAPI · Node.js · PostgreSQL · Redis</p>
@@ -114,6 +181,25 @@
           <p>Docker · Ansible · GitHub Actions · CI/CD · Linux · Git</p>
         </article>
       </div>
+      </div>
+    </section>
+
+    <section class="section container" id="experience" hidden>
+      <p class="section-label">CONTRIBUTIONS</p>
+      <h2 class="section-title">Open source &amp; <span>engineering record.</span></h2>
+      <div class="experience-list" id="experienceList"></div>
+    </section>
+
+    <section class="section container" id="blog" hidden>
+      <p class="section-label">KNOWLEDGE & INSIGHTS</p>
+      <h2 class="section-title">Ideas, research & <span>technical writing.</span></h2>
+      <p class="section-description">
+        Practical lessons, cybersecurity research, development journeys and technical insights.
+      </p>
+
+      <input type="search" id="blogSearch" class="search-input" placeholder="Search articles..." aria-label="Search articles">
+
+      <div class="projects-grid" id="blogPosts"></div>
     </section>
 
     <section class="section container" id="education">
@@ -122,7 +208,7 @@
       <div class="skills-grid">
         <article class="skill-card">
           <h3>Fullstack &amp; Cybersecurity Master Program</h3>
-          <p>Completed all 182 of 182 topics: networking and infrastructure, backend and full-stack development, DevOps and automation, and cybersecurity.</p>
+          <p>Practical training across networking and infrastructure, backend and full-stack development, DevOps automation and cybersecurity.</p>
         </article>
         <article class="skill-card">
           <h3>Cisco Networking Academy</h3>
@@ -135,85 +221,9 @@
       </div>
     </section>
 
-    <section class="section container" id="experience" hidden>
-      <p class="section-label">CONTRIBUTIONS</p>
-      <h2 class="section-title">Open source &amp; <span>engineering record.</span></h2>
-      <div class="experience-list" id="experienceList"></div>
-    </section>
-
-    <section class="section container" id="projects">
-      <p class="section-label">03 / SELECTED WORK</p>
-      <h2 class="section-title">Projects built to <span>solve problems.</span></h2>
-
-      <div class="projects-grid" id="projectsGrid">
-        <article class="project-card">
-          <span class="project-number">01</span>
-          <h3>FelPesa — Digital Wallet</h3>
-          <p>Kenyan fintech sandbox featuring digital wallets, secure transfers, PayBill, Till payments, airtime, M-Pesa sandbox integration and a double-entry transaction ledger. Uses idempotency keys, row locking to prevent double-spends and M-Pesa Daraja callback verification. 110 passing tests.</p>
-          <div class="tags"><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>React</span><span>TypeScript</span><span>Docker</span></div>
-          <a href="https://github.com/felixotieno1011-art/Felpesa" target="_blank" rel="noopener noreferrer">View project ↗</a>
-          <p class="project-note">Sandbox project. No real customer funds are held.</p>
-        </article>
-
-        <article class="project-card">
-          <span class="project-number">02</span>
-          <h3>FelChat — AI Security Assistant</h3>
-          <p>AI-powered security assistant with live chat, CVE search using pgvector RAG over a database of 500+ CVEs, AI log analysis, JWT authentication and prompt injection defences.</p>
-          <div class="tags"><span>FastAPI</span><span>PostgreSQL</span><span>Redis</span><span>Groq</span></div>
-          <a href="https://github.com/felixotieno1011-art/felchat" target="_blank" rel="noopener noreferrer">View project ↗</a>
-        </article>
-
-        <article class="project-card">
-          <span class="project-number">03</span>
-          <h3>Zero-Trust API Gateway</h3>
-          <p>Secure reverse proxy with JWT authentication, a custom web application firewall and Redis-backed rate limiting to protect backend microservices. 69 passing tests run in a GitHub Actions CI pipeline.</p>
-          <div class="tags"><span>Node.js</span><span>Redis</span><span>JWT</span><span>WAF</span></div>
-          <a href="https://github.com/felixotieno1011-art/zero-trust-gateway" target="_blank" rel="noopener noreferrer">View project ↗</a>
-        </article>
-
-        <article class="project-card">
-          <span class="project-number">04</span>
-          <h3>Cloud-Native SIEM</h3>
-          <p>Security monitoring platform with WebSocket streaming of system metrics and authentication logs, real-time detection rules and a React security-alert dashboard.</p>
-          <div class="tags"><span>Python</span><span>FastAPI</span><span>React</span><span>PostgreSQL</span></div>
-          <a href="https://github.com/felixotieno1011-art/cloud-native-siem" target="_blank" rel="noopener noreferrer">View project ↗</a>
-        </article>
-
-        <article class="project-card">
-          <span class="project-number">05</span>
-          <h3>DevSecOps Honeypot Factory</h3>
-          <p>Infrastructure-as-code workflow (Ansible, Docker, GitHub Actions) that deploys a Cowrie SSH honeypot and automates collection and analysis of its logs.</p>
-          <div class="tags"><span>Cowrie</span><span>Ansible</span><span>Docker</span><span>CI/CD</span></div>
-          <a href="https://github.com/felixotieno1011-art/honeypot-factory" target="_blank" rel="noopener noreferrer">View project ↗</a>
-        </article>
-
-        <article class="project-card">
-          <span class="project-number">06</span>
-          <h3>Recon Platform</h3>
-          <p>Automated vulnerability scanning platform with strict allowlist-based scope enforcement so scans stay within authorised targets. Built with Starlette, Redis and arq. 24 passing tests.</p>
-          <div class="tags"><span>Starlette</span><span>Redis</span><span>arq</span><span>SQLite</span><span>React</span></div>
-          <a href="https://github.com/felixotieno1011-art/recon-platform" target="_blank" rel="noopener noreferrer">View project ↗</a>
-        </article>
-      </div>
-    </section>
-
-    <section class="section container" id="blog">
-      <p class="section-label">04 / KNOWLEDGE & INSIGHTS</p>
-      <h2 class="section-title">Ideas, research & <span>technical writing.</span></h2>
-      <p class="section-description">
-        Practical lessons, cybersecurity research, development journeys and technical insights.
-      </p>
-
-      <input type="search" id="blogSearch" class="search-input" placeholder="Search articles..." aria-label="Search articles">
-
-      <div class="projects-grid" id="blogPosts">
-        <p>Technical write-ups on security and backend engineering. <a href="/rss.xml">Subscribe via RSS</a>.</p>
-      </div>
-    </section>
-
     <section class="section contact-section" id="contact">
       <div class="container">
-        <p class="section-label">05 / CONTACT</p>
+        <p class="section-label">CONTACT</p>
         <h2 class="section-title">Let's build something <span>secure.</span></h2>
         <p class="section-description">Have an opportunity, a project or a technical conversation in mind? Reach out.</p>
 

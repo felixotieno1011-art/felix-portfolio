@@ -23,6 +23,15 @@ function safeUrl(value) {
   return /^https?:\/\//i.test(value || "") ? value : "";
 }
 
+const DIAGRAMS = {
+  felpesadigitalwallet: "felpesa",
+  zerotrustapigateway: "zero-trust",
+  felchataisecurityassistant: "felchat",
+  cloudnativesiem: "siem",
+  devsecopshoneypotfactory: "honeypot",
+  reconplatform: "recon"
+};
+
 // ---------- Projects (from the database; static HTML stays as fallback) ----------
 async function loadProjects() {
   const grid = document.getElementById("projectsGrid");
@@ -37,32 +46,26 @@ async function loadProjects() {
 
     grid.replaceChildren();
 
+    const anyFeatured = projects.some(p => Number(p.featured));
+
     projects.forEach((project, index) => {
       const card = document.createElement("article");
-      card.className = "project-card";
+      const featured = anyFeatured ? Boolean(Number(project.featured)) : index < 3;
+      card.className = featured ? "project-card is-featured" : "project-card";
+
+      const body = document.createElement("div");
+      body.className = "project-body";
 
       const number = document.createElement("span");
       number.className = "project-number";
-      number.textContent = project.featured
-        ? "★ FEATURED"
-        : String(index + 1).padStart(2, "0");
-      card.appendChild(number);
-
-      const image = safeUrl(project.image_url);
-      if (image) {
-        const img = document.createElement("img");
-        img.src = image;
-        img.alt = project.title + " screenshot";
-        img.loading = "lazy";
-        img.className = "project-image";
-        card.appendChild(img);
-      }
+      number.textContent = String(index + 1).padStart(2, "0");
+      body.appendChild(number);
 
       const title = document.createElement("h3");
       title.textContent = project.title;
       const description = document.createElement("p");
       description.textContent = project.description;
-      card.append(title, description);
+      body.append(title, description);
 
       const techs = (project.technologies || "").split(",")
         .map(t => t.trim()).filter(Boolean);
@@ -74,17 +77,34 @@ async function loadProjects() {
           tag.textContent = t;
           tags.appendChild(tag);
         });
-        card.appendChild(tags);
+        body.appendChild(tags);
       }
 
       const url = safeUrl(project.github_url);
       if (url) {
+        const links = document.createElement("div");
+        links.className = "project-links";
         const link = document.createElement("a");
+        link.className = "btn btn-primary btn-small";
         link.href = url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        link.textContent = "View project ↗";
-        card.appendChild(link);
+        link.textContent = "GitHub Repo ↗";
+        links.appendChild(link);
+        body.appendChild(links);
+      }
+      card.appendChild(body);
+
+      // A screenshot set in the admin page wins over the built-in diagram
+      const diagram = DIAGRAMS[project.title.toLowerCase().replace(/[^a-z0-9]/g, "")];
+      const image = safeUrl(project.image_url) || (diagram ? "img/" + diagram + ".svg" : "");
+      if (image) {
+        const img = document.createElement("img");
+        img.src = image;
+        img.alt = project.title + (safeUrl(project.image_url) ? " screenshot" : " architecture diagram");
+        img.loading = "lazy";
+        img.className = "project-image";
+        card.appendChild(img);
       }
 
       grid.appendChild(card);
@@ -197,10 +217,12 @@ async function loadBlogPosts() {
 
     allPosts = await response.json();
     allPosts.sort((a, b) => b.id - a.id);
+    if (!allPosts.length) return;   // section stays hidden until there is an article
+    document.getElementById("blog").hidden = false;
+    document.getElementById("blogNav").hidden = false;
     renderPosts(allPosts);
 
   } catch (error) {
-    container.textContent = "Articles are temporarily unavailable.";
     console.error(error);
   }
 }
