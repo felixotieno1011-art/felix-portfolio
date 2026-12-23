@@ -24,9 +24,9 @@ PROJECTS = [
   'Starlette, Redis, arq, SQLite, React', "https://github.com/felixotieno1011-art/recon-platform", 0),
 ]
 SKILLS = [
- ("Backend", "Python · FastAPI · Node.js · PostgreSQL · Redis"),
+ ("Backend", "Python · FastAPI · Starlette · Node.js · PostgreSQL · Redis"),
  ("Security", "JWT · WAF · Rate Limiting · OWASP Top 10 · SIEM"),
- ("AI & Development", "React · JavaScript · RAG · pgvector"),
+ ("AI & Development", "React · TypeScript · JavaScript · RAG · pgvector"),
  ("DevOps", "Docker · Ansible · GitHub Actions · CI/CD · Linux · Git"),
 ]
 EXPERIENCE = [

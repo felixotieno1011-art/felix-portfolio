@@ -216,6 +216,8 @@ select {
           <input id="technologies" placeholder="Python, FastAPI, PostgreSQL">
           <label for="github">GitHub URL</label>
           <input id="github" type="url" placeholder="https://github.com/...">
+          <label for="demo">Live demo or video URL (optional)</label>
+          <input id="demo" type="url" placeholder="https://...">
           <label for="image">Image URL</label>
           <input id="image" type="url" placeholder="https://...">
           <div class="check-row">
@@ -253,6 +255,7 @@ select {
 
           <label for="postContent">Article content</label>
           <textarea id="postContent" required rows="12"></textarea>
+          <p>To add a picture, put its https:// address on its own line. Optional caption: address | caption</p>
 
           <div class="check-row">
             <input id="postPublished" type="checkbox">
@@ -477,6 +480,7 @@ document.getElementById("projectForm").addEventListener("submit",async event=>{
     technologies:document.getElementById("technologies").value,
     github_url:document.getElementById("github").value,
     image_url:document.getElementById("image").value,
+    demo_url:document.getElementById("demo").value,
     published:document.getElementById("published").checked,
     featured:document.getElementById("featured").checked
   };
@@ -499,6 +503,7 @@ function editProject(project) {
   document.getElementById("technologies").value=project.technologies||"";
   document.getElementById("github").value=project.github_url||"";
   document.getElementById("image").value=project.image_url||"";
+  document.getElementById("demo").value=project.demo_url||"";
   document.getElementById("published").checked=Boolean(project.published);
   document.getElementById("featured").checked=Boolean(project.featured);
   window.scrollTo({top:0,behavior:"smooth"});

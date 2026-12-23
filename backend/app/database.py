@@ -4,7 +4,7 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "portfolio.db"
 DATABASE_URL = os.environ.get("DATABASE_URL")
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 
 
 class PgResult:
@@ -168,6 +168,7 @@ def initialize_database():
             conn.execute(statement)
 
         _add_column(conn, "projects", "featured", "INTEGER DEFAULT 0")
+        _add_column(conn, "projects", "demo_url", "TEXT DEFAULT ''")
         _add_column(conn, "messages", "is_read", "INTEGER DEFAULT 0")
         _add_column(conn, "messages", "ip", "TEXT")
         _add_column(conn, "sessions", "created", "DOUBLE PRECISION DEFAULT 0")

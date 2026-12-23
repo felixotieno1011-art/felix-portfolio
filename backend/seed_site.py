@@ -24,9 +24,9 @@ PROJECTS = [
 ]
 
 SKILLS = [
-    ("Backend", "Python · FastAPI · Node.js · PostgreSQL · Redis"),
+    ("Backend", "Python · FastAPI · Starlette · Node.js · PostgreSQL · Redis"),
     ("Security", "JWT · WAF · Rate Limiting · SIEM · Incident Response"),
-    ("AI & Development", "React · JavaScript · RAG · pgvector"),
+    ("AI & Development", "React · TypeScript · JavaScript · RAG · pgvector"),
     ("DevOps", "Docker · Ansible · GitHub Actions · Git"),
 ]
 

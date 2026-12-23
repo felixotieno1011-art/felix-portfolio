@@ -20,6 +20,7 @@ from app.security import (
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 CONTACT_LIMIT = 5            # messages per IP per hour
 CONTACT_GLOBAL_LIMIT = 30    # messages from everyone per hour
+IMAGE_LINE = re.compile(r"(?im)^[ \t]*https://\S+\.(?:png|jpe?g|webp|gif|svg)[ \t]*(?:\|.*)?$")
 LOG_RETENTION = 90 * 86400   # keep 90 days of activity
 
 
@@ -151,14 +152,15 @@ def project_values(data, existing=None):
     if len(title) > 200 or len(description) > 5000 or len(technologies) > 500:
         return "Title, description or technologies text is too long"
     github, image = clean_url(pick("github_url")), clean_url(pick("image_url"))
-    if github is None or image is None:
+    demo = clean_url(pick("demo_url"))
+    if github is None or image is None or demo is None:
         return "URLs must start with http:// or https://"
-    if len(github) > 500 or len(image) > 500:
+    if len(github) > 500 or len(image) > 500 or len(demo) > 500:
         return "URLs are too long"
     featured = data["featured"] if "featured" in data else (existing["featured"] if existing else 0)
     published = data["published"] if "published" in data else (existing["published"] if existing else 0)
     return (title, description, str(pick("technologies") or "").strip(),
-            github, image, int(to_bool(published)), int(to_bool(featured)))
+            github, image, int(to_bool(published)), int(to_bool(featured)), demo)
 
 
 def create_project(h, data):
@@ -169,8 +171,8 @@ def create_project(h, data):
         return bad(h, values)
     with get_connection() as conn:
         cur = conn.execute(
-            "INSERT INTO projects (title, description, technologies, github_url, image_url, published, featured) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)", values)
+            "INSERT INTO projects (title, description, technologies, github_url, image_url, published, featured, demo_url) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", values)
     h.send_json({"success": True, "project_id": cur.lastrowid, "message": "Project created"}, 201)
     return True
 
@@ -185,7 +187,7 @@ def update_project(h, rid, data):
             return bad(h, values)
         conn.execute(
             "UPDATE projects SET title = ?, description = ?, technologies = ?, github_url = ?, "
-            "image_url = ?, published = ?, featured = ? WHERE id = ?", values + (rid,))
+            "image_url = ?, published = ?, featured = ?, demo_url = ? WHERE id = ?", values + (rid,))
     h.send_json({"success": True, "message": "Project updated"})
     return True
 
@@ -376,7 +378,8 @@ def rss(h):
     items = []
     for p in posts:
         link = f"{base}/post.html?id={p['id']}"
-        summary = p["content"][:300] + ("..." if len(p["content"]) > 300 else "")
+        text = IMAGE_LINE.sub("", p["content"]).strip()
+        summary = text[:300] + ("..." if len(text) > 300 else "")
         items.append(
             f"<item><title>{escape(p['title'])}</title><link>{escape(link)}</link>"
             f"<guid>{escape(link)}</guid><pubDate>{rfc822(p['created_at'])}</pubDate>"

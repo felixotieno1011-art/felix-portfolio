@@ -22,6 +22,9 @@
       line-height: 1.9;
       margin-top: 35px;
     }
+    .article-content figure { margin: 24px 0; white-space: normal; }
+    .article-content img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: auto; }
+    .article-content figcaption { font-size: 0.85rem; text-align: center; margin-top: 8px; }
     .article-meta {
       color: var(--accent);
       font-family: monospace;
@@ -73,12 +76,43 @@
 
         document.title = post.title + " | Felix Otieno";
         document.getElementById("articleTitle").textContent = post.title;
-        document.getElementById("articleContent").textContent = post.content;
+        renderContent(post.content);
         document.getElementById("articleDate").textContent =
           post.created_at ? new Date(post.created_at.replace(" ", "T") + (post.created_at.endsWith("Z") ? "" : "Z")).toLocaleDateString() : "";
       } catch (error) {
         showError(error.message);
       }
+    }
+
+    // Only a line that is an https image address becomes a picture.
+    // Everything else stays plain text, so no HTML is ever run.
+    function renderContent(content) {
+      const box = document.getElementById("articleContent");
+      box.replaceChildren();
+      const imageLine = /^\s*(https:\/\/\S+\.(?:png|jpe?g|webp|gif|svg))\s*(?:\|\s*(.*?))?\s*$/i;
+      let text = [];
+      const flush = () => {
+        if (text.length) box.appendChild(document.createTextNode(text.join("\n")));
+        text = [];
+      };
+
+      content.split(/\r?\n/).forEach(line => {
+        const match = line.match(imageLine);
+        if (!match) return text.push(line);
+        flush();
+        const figure = document.createElement("figure");
+        const img = document.createElement("img");
+        img.src = match[1];
+        img.alt = match[2] || "Article illustration";
+        figure.appendChild(img);
+        if (match[2]) {
+          const caption = document.createElement("figcaption");
+          caption.textContent = match[2];
+          figure.appendChild(caption);
+        }
+        box.appendChild(figure);
+      });
+      flush();
     }
 
     function showError(message) {

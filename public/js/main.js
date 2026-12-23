@@ -81,16 +81,24 @@ async function loadProjects() {
       }
 
       const url = safeUrl(project.github_url);
-      if (url) {
+      const demo = safeUrl(project.demo_url);
+      if (url || demo) {
         const links = document.createElement("div");
         links.className = "project-links";
-        const link = document.createElement("a");
-        link.className = "btn btn-primary btn-small";
-        link.href = url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "GitHub Repo ↗";
-        links.appendChild(link);
+        const addLink = (href, label, style) => {
+          const link = document.createElement("a");
+          link.className = "btn btn-small " + style;
+          link.href = href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = label;
+          links.appendChild(link);
+        };
+        if (url) addLink(url, "GitHub Repo ↗", "btn-primary");
+        if (demo) {
+          const isVideo = /youtube\.com|youtu\.be|loom\.com|\.(mp4|webm)($|\?)/i.test(demo);
+          addLink(demo, isVideo ? "Watch demo ↗" : "Live Demo ↗", "btn-outline");
+        }
         body.appendChild(links);
       }
       card.appendChild(body);
@@ -196,8 +204,9 @@ function renderPosts(posts) {
     title.appendChild(titleLink);
 
     const excerpt = document.createElement("p");
-    excerpt.textContent = post.content.slice(0, 220) +
-      (post.content.length > 220 ? "..." : "");
+    const text = post.content
+      .replace(/^[ \t]*https:\/\/\S+\.(png|jpe?g|webp|gif|svg)[ \t]*(\|.*)?$/gim, "").trim();
+    excerpt.textContent = text.slice(0, 220) + (text.length > 220 ? "..." : "");
 
     article.append(number, title, excerpt);
 
