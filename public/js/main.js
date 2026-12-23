@@ -103,17 +103,22 @@ async function loadProjects() {
       }
       card.appendChild(body);
 
-      // A screenshot set in the admin page wins over the built-in diagram
+      // Diagram first, then the photo set in the admin page (if any)
       const diagram = DIAGRAMS[project.title.toLowerCase().replace(/[^a-z0-9]/g, "")];
-      const image = safeUrl(project.image_url) || (diagram ? "img/" + diagram + ".svg" : "");
-      if (image) {
+      const media = document.createElement("div");
+      media.className = "project-media";
+      const addImage = (src, alt) => {
         const img = document.createElement("img");
-        img.src = image;
-        img.alt = project.title + (safeUrl(project.image_url) ? " screenshot" : " architecture diagram");
+        img.src = src;
+        img.alt = project.title + " " + alt;
         img.loading = "lazy";
         img.className = "project-image";
-        card.appendChild(img);
-      }
+        media.appendChild(img);
+      };
+      if (diagram) addImage("img/" + diagram + ".svg", "architecture diagram");
+      const photo = safeUrl(project.image_url);
+      if (photo) addImage(photo, "screenshot");
+      if (media.children.length) card.appendChild(media);
 
       grid.appendChild(card);
     });

@@ -179,3 +179,8 @@ main { counter-reset: section; }
 /* whole project card is pressable; other buttons stay on top */
 .project-links a:first-child::after { content: ""; position: absolute; inset: 0; }
 .project-links a:not(:first-child) { position: relative; z-index: 1; }
+
+/* drawing and photo stacked; photos keep their own shape */
+.project-media { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }
+.project-media .project-image + .project-image { margin-top: 0; }
+.project-image:not([src$=".svg"]) { height: auto; max-height: 280px; background: none; }
