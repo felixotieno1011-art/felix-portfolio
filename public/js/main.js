@@ -180,11 +180,6 @@ async function loadProfile() {
 }
 
 // ---------- Public blog with search ----------
-function formatDate(value) {
-  const date = new Date(value.replace(" ", "T").slice(0, 19) + "Z");
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-}
-
 let allPosts = [];
 
 function renderPosts(posts) {
@@ -218,15 +213,7 @@ function renderPosts(posts) {
       .replace(/^[ \t]*https:\/\/\S+\.(png|jpe?g|webp|gif|svg)[ \t]*(\|.*)?$/gim, "").trim();
     excerpt.textContent = text.slice(0, 220) + (text.length > 220 ? "..." : "");
 
-    const dates = document.createElement("p");
-    dates.className = "project-note";
-    const published = post.published_at || post.created_at;
-    dates.textContent = [
-      published ? "Published " + formatDate(published) : "",
-      post.updated_at ? "Edited " + formatDate(post.updated_at) : ""
-    ].filter(Boolean).join(" · ");
-
-    article.append(number, title, dates, excerpt);
+    article.append(number, title, excerpt);
 
     container.appendChild(article);
   });

@@ -4,7 +4,7 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "portfolio.db"
 DATABASE_URL = os.environ.get("DATABASE_URL")
-SCHEMA_VERSION = "6"
+SCHEMA_VERSION = "5"
 
 
 class PgResult:
@@ -177,13 +177,6 @@ def initialize_database():
         _add_column(conn, "messages", "is_read", "INTEGER DEFAULT 0")
         _add_column(conn, "messages", "ip", "TEXT")
         _add_column(conn, "sessions", "created", "DOUBLE PRECISION DEFAULT 0")
-
-        _add_column(conn, "posts", "published_at", "TIMESTAMP")
-        _add_column(conn, "posts", "updated_at", "TIMESTAMP")
-        conn.execute(
-            "UPDATE posts SET published_at = created_at "
-            "WHERE published = 1 AND published_at IS NULL"
-        )
 
         conn.execute("DELETE FROM schema_meta WHERE key = 'version'")
         conn.execute(
