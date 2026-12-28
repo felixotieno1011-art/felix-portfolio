@@ -1,23 +1,52 @@
 name: CI
 on: [push, pull_request]
+
 jobs:
-  check:
+  test:
+    name: test (${{ matrix.db }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - db: sqlite
+            url: ""
+          - db: postgres
+            url: postgresql://ci:ci@127.0.0.1:5432/ci
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: ${{ matrix.url }}
+      ADMIN_USER: ci-admin
+      ADMIN_PASS: ci-only-password-123
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
       - name: Compile Python
         run: python -m compileall -q backend api
-      - name: Start server and smoke test
+      - name: Start server and run tests
+        working-directory: backend
         run: |
-          cd backend
+          python -c "import os; from app.database import initialize_database as init; from app.admin import create_admin; init(); create_admin(os.environ['ADMIN_USER'], os.environ['ADMIN_PASS'])"
           python -m app.main &
-          sleep 3
           B=http://127.0.0.1:8000
-          curl -fs $B/api/health
-          curl -fs $B/api/projects
+          curl -fs --retry 20 --retry-delay 1 --retry-connrefused $B/api/health
           curl -fs $B/ > /dev/null
           curl -fs $B/sitemap.xml | grep -q urlset
-          test "$(curl -s -o /dev/null -w '%{http_code}' $B/api/admin/projects)" = 401
+          python test_backend.py
