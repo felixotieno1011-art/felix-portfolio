@@ -293,15 +293,13 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                 if problem:
                     return self.send_json({"error": problem}, 400)
 
+                published = int(extra.to_bool(data.get("published", False)))
+
                 with get_connection() as conn:
                     cursor = conn.execute("""
-                        INSERT INTO posts (title, content, published)
-                        VALUES (?, ?, ?)
-                    """, (
-                        title,
-                        content,
-                        int(extra.to_bool(data.get("published", False)))
-                    ))
+                        INSERT INTO posts (title, content, published, published_at)
+                        VALUES (?, ?, ?, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP END)
+                    """, (title, content, published, published))
 
                 self.send_json({
                     "success": True,
@@ -364,16 +362,20 @@ class PortfolioHandler(BaseHTTPRequestHandler):
                     if problem:
                         return self.send_json({"error": problem}, 400)
 
+                    published = int(extra.to_bool(data.get("published", existing["published"])))
+                    # "Edited" means the words changed after the post first went public.
+                    edited = int(
+                        existing["published_at"] is not None
+                        and (title, content) != (existing["title"], existing["content"])
+                    )
+
                     conn.execute("""
                         UPDATE posts
-                        SET title = ?, content = ?, published = ?
+                        SET title = ?, content = ?, published = ?,
+                            published_at = COALESCE(published_at, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP END),
+                            updated_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE updated_at END
                         WHERE id = ?
-                    """, (
-                        title,
-                        content,
-                        int(extra.to_bool(data.get("published", existing["published"]))),
-                        record_id
-                    ))
+                    """, (title, content, published, published, edited, record_id))
 
                 return self.send_json({
                     "success": True,

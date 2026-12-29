@@ -77,8 +77,7 @@
         document.title = post.title + " | Felix Otieno";
         document.getElementById("articleTitle").textContent = post.title;
         renderContent(post.content);
-        document.getElementById("articleDate").textContent =
-          post.created_at ? new Date(post.created_at.replace(" ", "T") + (post.created_at.endsWith("Z") ? "" : "Z")).toLocaleDateString() : "";
+        document.getElementById("articleDate").textContent = dateLine(post);
       } catch (error) {
         showError(error.message);
       }
@@ -113,6 +112,19 @@
         box.appendChild(figure);
       });
       flush();
+    }
+
+    function formatDate(value) {
+      const date = new Date(value.replace(" ", "T").slice(0, 19) + "Z");
+      return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    }
+
+    function dateLine(post) {
+      const parts = [];
+      const published = post.published_at || post.created_at;
+      if (published) parts.push("Published " + formatDate(published));
+      if (post.updated_at) parts.push("Edited " + formatDate(post.updated_at));
+      return parts.join(" · ");
     }
 
     function showError(message) {
