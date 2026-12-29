@@ -33,7 +33,7 @@ class RequestTooLargeError(Exception):
 
 class PortfolioHandler(BaseHTTPRequestHandler):
 
-    PUBLIC_CACHE = ("/api/projects", "/api/posts", "/api/profile")
+    PUBLIC_CACHE = ("/api/projects", "/api/posts", "/api/profile", "/api/now")
 
     def cache_policy(self, status):
         path = urlparse(self.path).path

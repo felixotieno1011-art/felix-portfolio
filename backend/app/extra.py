@@ -288,6 +288,35 @@ def update_profile(h, rid, data):
     return True
 
 
+# ---------- Now page ----------
+
+def now_page():
+    with get_connection() as conn:
+        row = conn.execute("SELECT content, updated_at FROM pages WHERE slug = 'now'").fetchone()
+    return dict(row) if row else {"content": "", "updated_at": None}
+
+
+def save_now(h, data):
+    user = h.get_admin()
+    if not user:
+        return unauthorized(h)
+    content = str(data.get("content", "")).strip()
+    if len(content) > 5000:
+        return bad(h, "Now page must be 5,000 characters or fewer")
+    # Saving the same text again does not move the "last updated" date.
+    if content != now_page()["content"]:
+        with get_connection() as conn:
+            if conn.execute("SELECT id FROM pages WHERE slug = 'now'").fetchone():
+                conn.execute(
+                    "UPDATE pages SET content = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = 'now'",
+                    (content,))
+            else:
+                conn.execute("INSERT INTO pages (slug, content) VALUES ('now', ?)", (content,))
+        log(user, "Updated Now page", "", h.client_ip())
+    h.send_json({"success": True})
+    return True
+
+
 # ---------- contact form / inbox ----------
 
 def contact(h, data):
@@ -477,6 +506,16 @@ def handle_get(h, path):
         h.send_json([dict(r) for r in rows])
         return True
 
+    if path == "/api/now":
+        h.send_json(now_page())
+        return True
+
+    if path == "/api/admin/now":
+        if not h.get_admin():
+            return unauthorized(h)
+        h.send_json(now_page())
+        return True
+
     if path == "/api/profile":
         with get_connection() as conn:
             rows = conn.execute("SELECT * FROM profile_items ORDER BY sort_order, id").fetchall()
@@ -520,6 +559,9 @@ def handle_post(h, path, data):
         if user:
             log(user, "Logout", "", h.client_ip())
         return False        # main.py still deletes the session
+
+    if path == "/api/admin/now":
+        return save_now(h, data)
 
     audit(h, "POST", path)
     if path == "/api/admin/projects":

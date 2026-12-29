@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="What Felix Otieno is working on now.">
+  <meta name="theme-color" content="#f7f5ee">
+  <title>Now | Felix Otieno</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .now-container { max-width: 850px; margin: 80px auto; padding: 0 20px; }
+    .now-content { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); line-height: 1.9; margin-top: 35px; }
+    .now-date { color: var(--accent); font-family: monospace; margin-top: 15px; }
+    .back-link { display: inline-block; color: var(--accent); font-weight: 700; margin-bottom: 35px; }
+  </style>
+</head>
+<body>
+  <main class="now-container">
+    <a class="back-link" href="/">← Back home</a>
+    <p class="section-label">NOW</p>
+    <h1 class="section-title">What I'm doing <span>now.</span></h1>
+    <p class="now-date" id="nowDate"></p>
+    <div class="now-content" id="nowContent" role="status">Loading...</div>
+  </main>
+  <script>
+    async function loadNow() {
+      const box = document.getElementById("nowContent");
+      try {
+        const response = await fetch("/api/now");
+        if (!response.ok) throw new Error();
+        const now = await response.json();
+        box.textContent = now.content || "Nothing here yet.";
+        if (now.content && now.updated_at) {
+          const date = new Date(now.updated_at.replace(" ", "T").slice(0, 19) + "Z");
+          document.getElementById("nowDate").textContent = "Last updated " +
+            date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+        }
+      } catch (error) {
+        box.textContent = "Could not load this page. Please try again.";
+      }
+    }
+    loadNow();
+  </script>
+</body>
+</html>

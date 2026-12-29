@@ -296,6 +296,18 @@ if (contactForm) {
   });
 }
 
+async function showNowLink() {
+  try {
+    const response = await fetch("/api/now");
+    if (response.ok && (await response.json()).content) {
+      document.getElementById("nowNav").hidden = false;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 loadProjects();
+showNowLink();
 loadProfile();
 loadBlogPosts();

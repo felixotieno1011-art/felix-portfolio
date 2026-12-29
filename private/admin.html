@@ -287,6 +287,19 @@ select {
     </section>
 
     <section class="section">
+      <p class="section-label">NOW PAGE</p>
+      <h2 class="section-title">What I'm doing now<span>.</span></h2>
+      <div class="panel">
+        <form id="nowForm">
+          <label for="nowContent">Text shown on your public Now page</label>
+          <textarea id="nowContent" maxlength="5000" rows="10" disabled></textarea>
+          <br><br>
+          <button class="btn btn-primary" type="submit" id="nowSave" disabled>Save Now page ↗</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="section">
       <p class="section-label">INBOX / 04</p>
       <h2 class="section-title">Messages<span>.</span></h2>
       <div class="panel"><div id="messages">Loading messages...</div></div>
@@ -404,8 +417,31 @@ function showDashboard() {
   loadPosts();
   loadMessages();
   loadProfile();
+  loadNow();
   loadActivity();
 }
+
+// The box stays locked until the saved text loads, so it can't be wiped by accident.
+async function loadNow() {
+  try {
+    const now = await request("/api/admin/now");
+    const box = document.getElementById("nowContent");
+    box.value = now.content;
+    box.disabled = false;
+    document.getElementById("nowSave").disabled = false;
+  } catch (error) {setStatus(error.message);}
+}
+
+document.getElementById("nowForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  try {
+    await request("/api/admin/now", {
+      method: "POST",
+      body: JSON.stringify({content: document.getElementById("nowContent").value})
+    });
+    setStatus("Now page saved.");
+  } catch (error) {setStatus(error.message);}
+});
 
 document.getElementById("loginForm").addEventListener("submit",async event=>{
   event.preventDefault();

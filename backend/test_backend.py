@@ -119,6 +119,17 @@ check("project delete", s == 200, s)
 s, _ = call("DELETE", f"/api/admin/projects/{pid}", token=token)
 check("project delete again -> 404", s == 404, s)
 
+# --- now page ---
+s, _ = call("POST", "/api/admin/now", {"content": "x"})
+check("now page blocked without token", s == 401, s)
+_, before = call("GET", "/api/admin/now", token=token)
+s, _ = call("POST", "/api/admin/now", {"content": "ZZ testing"}, token)
+_, r = call("GET", "/api/now")
+check("now page saved", s == 200 and r.get("content") == "ZZ testing" and r.get("updated_at"), r)
+s, _ = call("POST", "/api/admin/now", {"content": "x" * 5001}, token)
+check("now page length limit", s == 400, s)
+call("POST", "/api/admin/now", {"content": before.get("content", "")}, token)
+
 # --- logout ---
 s, _ = call("POST", "/api/admin/logout", {}, token)
 check("logout", s == 200, s)
