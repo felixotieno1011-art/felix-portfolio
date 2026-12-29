@@ -13,6 +13,7 @@ from xml.sax.saxutils import escape
 
 from app.admin import authenticate_admin, hash_password
 from app.database import get_connection
+from app.totp import second_factor_ok
 from app.security import (
     MAX_LOGIN_ATTEMPTS, _hash, clear_login_attempts, create_session,
     login_is_limited, record_failed_login,
@@ -368,7 +369,7 @@ def login(h, data):
     username = str(data.get("username", ""))
     password = str(data.get("password", ""))
 
-    if authenticate_admin(username, password):
+    if authenticate_admin(username, password) and second_factor_ok(data.get("code")):
         with get_connection() as conn:
             any_prior = conn.execute("SELECT 1 FROM activity_log WHERE action = 'Login' LIMIT 1").fetchone()
             same_ip = conn.execute("SELECT 1 FROM activity_log WHERE action = 'Login' AND ip = ? LIMIT 1", (ip,)).fetchone()

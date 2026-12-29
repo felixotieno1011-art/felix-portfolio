@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 import urllib.request
 import urllib.error
 
@@ -40,8 +41,21 @@ s, _ = call("GET", "/api/admin/me", token="not-a-real-token")
 check("bad token rejected", s == 401, s)
 
 # --- login ---
-s, r = call("POST", "/api/admin/login", {"username": USER, "password": PASS})
+creds = {"username": USER, "password": PASS}
+SECRET = os.environ.get("TOTP_SECRET")
+if SECRET:
+    from app.totp import code_at
+    # published RFC 6238 example, proves the code maths
+    check("totp matches RFC example", code_at("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 1) == "287082")
+    s, _ = call("POST", "/api/admin/login", creds)
+    check("login without code rejected", s == 401, s)
+    creds["code"] = code_at(SECRET, int(time.time() // 30))
+
+s, r = call("POST", "/api/admin/login", creds)
 check("login succeeds", s == 200 and r.get("token"), s)
+if SECRET:
+    s, _ = call("POST", "/api/admin/login", creds)
+    check("same code cannot be used twice", s == 401, s)
 token = r.get("token")
 if not token:
     sys.exit("Cannot continue without a token")

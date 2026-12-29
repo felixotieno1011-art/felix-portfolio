@@ -190,6 +190,8 @@ select {
       <input id="username" autocomplete="username" required>
       <label for="password">Password</label>
       <input id="password" type="password" autocomplete="current-password" required>
+      <label for="code">6-digit code from your authenticator app</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
       <br><br>
       <button class="btn btn-primary" type="submit">Sign in ↗</button>
     </form>
@@ -451,12 +453,14 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
       method:"POST",
       body:JSON.stringify({
         username:document.getElementById("username").value,
-        password:document.getElementById("password").value
+        password:document.getElementById("password").value,
+        code:document.getElementById("code").value
       })
     });
     token=result.token;
     sessionStorage.setItem("adminToken",token);
     document.getElementById("password").value="";
+    document.getElementById("code").value="";
     showDashboard();
     setStatus("Successfully signed in.");
   } catch(error) {setStatus(error.message);}
