@@ -200,6 +200,24 @@ check("link update keeps address", mine and mine[0]["url"] == "https://drive.goo
 s, _ = call("DELETE", f"/api/private/links/{lid}", token=token)
 check("link delete", s == 200, s)
 
+# --- journal ---
+s, _ = call("GET", "/api/private/journal")
+check("journal blocked without token", s == 401, s)
+if os.environ.get("JOURNAL_KEY"):
+    s, r = call("POST", "/api/private/journal", {"entry_date": "2027-01-01", "body": "ZZ secret words"}, token)
+    check("journal create", s == 201 and r.get("id"), s)
+    jid = r.get("id")
+    from app.database import get_connection
+    with get_connection() as conn:
+        stored = conn.execute("SELECT body FROM journal WHERE id = ?", (jid,)).fetchone()["body"]
+    check("journal is encrypted in the database", "secret words" not in stored, stored)
+    _, rows = call("GET", "/api/private/journal", token=token)
+    check("journal reads back", any(x["id"] == jid and x["body"] == "ZZ secret words" for x in rows))
+    s, _ = call("PUT", f"/api/private/journal/{jid}", {"entry_date": "2027-13-01", "body": "x"}, token)
+    check("journal rejects bad date", s == 400, s)
+    s, _ = call("DELETE", f"/api/private/journal/{jid}", token=token)
+    check("journal delete", s == 200, s)
+
 # --- logout ---
 s, _ = call("POST", "/api/admin/logout", {}, token)
 check("logout", s == 200, s)

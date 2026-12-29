@@ -40,6 +40,15 @@
       </form>
       <ul id="tasks"></ul>
       <div id="sections"></div>
+      <h2>Journal</h2>
+      <p id="journalStatus" role="status"></p>
+      <form id="journalForm">
+        <input id="journalDate" type="date" required aria-label="Date">
+        <textarea id="journalBody" maxlength="20000" required placeholder="What happened today?" aria-label="Entry"></textarea>
+        <button type="submit" id="journalSave">Add entry</button>
+        <button type="button" id="journalCancel" hidden>Cancel</button>
+      </form>
+      <ul id="journal"></ul>
     </div>
   </main>
   <script>
@@ -102,6 +111,7 @@
         list.appendChild(item);
       });
       await Promise.all(sections.map(section => section.load()));
+      await loadJournal();
       document.getElementById("app").hidden = false;
     }
 
@@ -205,6 +215,73 @@
       makeSection("learning", "Learning", ["planned", "learning", "done"]),
       makeSection("links", "Drive links", ["saved"])
     ];
+
+    let journalEditing = null;
+    const journalDate = document.getElementById("journalDate");
+    const journalBody = document.getElementById("journalBody");
+
+    function clearJournal() {
+      journalEditing = null;
+      const now = new Date();
+      journalDate.value = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map(n => String(n).padStart(2, "0")).join("-");
+      journalBody.value = "";
+      document.getElementById("journalSave").textContent = "Add entry";
+      document.getElementById("journalCancel").hidden = true;
+    }
+
+    // A journal problem (such as a missing key) must not hide the rest of the page.
+    async function loadJournal() {
+      const note = document.getElementById("journalStatus");
+      const list = document.getElementById("journal");
+      try {
+        const rows = await api("/api/private/journal");
+        note.textContent = "";
+        list.replaceChildren();
+        rows.forEach(row => {
+          const make = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
+          const item = make("li", "");
+          const day = make("span", row.entry_date);
+          const edit = make("button", "Edit");
+          edit.type = "button";
+          edit.disabled = row.body === null;
+          edit.onclick = () => {
+            journalEditing = row.id;
+            journalDate.value = row.entry_date;
+            journalBody.value = row.body;
+            document.getElementById("journalSave").textContent = "Save";
+            document.getElementById("journalCancel").hidden = false;
+            journalBody.focus();
+          };
+          const remove = make("button", "Delete");
+          remove.type = "button";
+          remove.onclick = () => {
+            if (confirm("Delete this entry for good?")) run(async () => {
+              await api("/api/private/journal/" + row.id, "DELETE");
+              if (journalEditing === row.id) clearJournal();
+            });
+          };
+          item.append(day, edit, remove,
+            make("p", row.body === null ? "Cannot be read with the current key." : row.body));
+          list.append(item);
+        });
+      } catch (error) {
+        list.replaceChildren();
+        note.textContent = error.message;
+      }
+    }
+
+    document.getElementById("journalForm").addEventListener("submit", event => {
+      event.preventDefault();
+      run(async () => {
+        const url = "/api/private/journal" + (journalEditing ? "/" + journalEditing : "");
+        await api(url, journalEditing ? "PUT" : "POST",
+                  {entry_date: journalDate.value, body: journalBody.value});
+        clearJournal();
+      });
+    });
+    document.getElementById("journalCancel").onclick = clearJournal;
+    clearJournal();
 
     run(async () => {});
   </script>
