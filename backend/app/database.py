@@ -4,7 +4,7 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "portfolio.db"
 DATABASE_URL = os.environ.get("DATABASE_URL")
-SCHEMA_VERSION = "9"
+SCHEMA_VERSION = "10"
 
 
 class PgResult:
@@ -201,6 +201,7 @@ def initialize_database():
 
         _add_column(conn, "posts", "published_at", "TIMESTAMP")
         _add_column(conn, "posts", "updated_at", "TIMESTAMP")
+        _add_column(conn, "items", "url", "TEXT DEFAULT ''")
         conn.execute(
             "UPDATE posts SET published_at = created_at "
             "WHERE published = 1 AND published_at IS NULL"

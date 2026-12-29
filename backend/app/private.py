@@ -1,6 +1,7 @@
 """Private data, all under /api/private/. One login check covers every route."""
 import re
 from datetime import date
+from urllib.parse import urlparse
 
 from app.database import get_connection
 
@@ -30,6 +31,7 @@ def clean_task(data, existing):
 STATUSES = {
     "ideas": ("new", "exploring", "built", "dropped"),
     "learning": ("planned", "learning", "done"),
+    "links": ("saved",),
 }
 
 
@@ -50,7 +52,7 @@ def items(h, method, kind, has_id, rid, data):
             return reply(h, {"success": True})
 
         if (method == "POST" and not has_id) or (method == "PUT" and existing):
-            old = existing or {"title": "", "notes": "", "status": STATUSES[kind][0]}
+            old = existing or {"title": "", "notes": "", "url": "", "status": STATUSES[kind][0]}
             title = str(data.get("title", old["title"]) or "").strip()
             notes = str(data.get("notes", old["notes"]) or "").strip()
             status = str(data.get("status", old["status"]))
@@ -60,12 +62,18 @@ def items(h, method, kind, has_id, rid, data):
                 return reply(h, {"error": "Notes must be 5,000 characters or fewer"}, 400)
             if status not in STATUSES[kind]:
                 return reply(h, {"error": "Unknown status"}, 400)
+            url = ""
+            if kind == "links":
+                url = str(data.get("url", old["url"]) or "").strip()
+                if (len(url) > 2000 or any(c.isspace() for c in url)
+                        or not url.startswith("https://") or not urlparse(url).netloc):
+                    return reply(h, {"error": "Link must be a full https:// address"}, 400)
             if existing:
-                conn.execute("UPDATE items SET title = ?, notes = ?, status = ? WHERE id = ?",
-                             (title, notes, status, rid))
+                conn.execute("UPDATE items SET title = ?, notes = ?, status = ?, url = ? WHERE id = ?",
+                             (title, notes, status, url, rid))
                 return reply(h, {"success": True})
-            cur = conn.execute("INSERT INTO items (kind, title, notes, status) VALUES (?, ?, ?, ?)",
-                               (kind, title, notes, status))
+            cur = conn.execute("INSERT INTO items (kind, title, notes, status, url) VALUES (?, ?, ?, ?, ?)",
+                               (kind, title, notes, status, url))
             return reply(h, {"success": True, "id": cur.lastrowid}, 201)
 
     return reply(h, {"error": "Not found"}, 404)
@@ -75,7 +83,7 @@ def handle(h, method, path, rid=None, data=None):
     if not h.get_admin():
         return reply(h, {"error": "Unauthorized"}, 401)
 
-    match = re.fullmatch(r"/api/private/(ideas|learning)(/[0-9]+)?", path)
+    match = re.fullmatch(r"/api/private/(ideas|learning|links)(/[0-9]+)?", path)
     if match:
         return items(h, method, match.group(1), bool(match.group(2)), rid, data)
 

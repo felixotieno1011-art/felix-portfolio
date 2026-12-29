@@ -183,6 +183,23 @@ for kind, later in (("ideas", "built"), ("learning", "done")):
     s, _ = call("DELETE", f"{base}/{iid}", token=token)
     check(f"{kind} delete", s == 200, s)
 
+# --- links ---
+s, _ = call("GET", "/api/private/links")
+check("links blocked without token", s == 401, s)
+for bad_url in ("", "http://example.com/a", "javascript:alert(1)", "https://"):
+    s, _ = call("POST", "/api/private/links", {"title": "x", "url": bad_url}, token)
+    check(f"link rejects {bad_url!r}", s == 400, s)
+s, r = call("POST", "/api/private/links",
+            {"title": "ZZ link", "url": "https://drive.google.com/file/d/abc"}, token)
+check("link create", s == 201 and r.get("id"), s)
+lid = r.get("id")
+call("PUT", f"/api/private/links/{lid}", {"title": "ZZ renamed"}, token)
+_, rows = call("GET", "/api/private/links", token=token)
+mine = [x for x in rows if x["id"] == lid]
+check("link update keeps address", mine and mine[0]["url"] == "https://drive.google.com/file/d/abc", mine)
+s, _ = call("DELETE", f"/api/private/links/{lid}", token=token)
+check("link delete", s == 200, s)
+
 # --- logout ---
 s, _ = call("POST", "/api/admin/logout", {}, token)
 check("logout", s == 200, s)

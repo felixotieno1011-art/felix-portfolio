@@ -19,7 +19,7 @@
     li span { flex: 1 1 200px; overflow-wrap: anywhere; }
     textarea, select { font: inherit; padding: 8px 12px; border: 1px solid #cfcbbd; border-radius: 8px; background: #fff; color: inherit; }
     textarea { flex: 1 1 100%; min-height: 70px; }
-    form input[type=text] { flex: 1 1 220px; }
+    form input[type=text], form input[type=url] { flex: 1 1 220px; }
     li p { flex: 1 1 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #575449; }
     h2 { margin-top: 36px; }
     li.done span { text-decoration: line-through; color: #777; }
@@ -127,6 +127,10 @@
       const form = make("form");
       const title = make("input", {type: "text", placeholder: "Title", maxLength: 200, required: true});
       const status = picker();
+      status.hidden = statuses.length < 2;
+      const link = make("input", {type: "url", placeholder: "https://drive.google.com/...",
+        maxLength: 2000, required: kind === "links", hidden: kind !== "links"});
+      link.setAttribute("aria-label", "Link");
       const notes = make("textarea", {placeholder: "Notes (optional)", maxLength: 5000});
       const save = make("button", {type: "submit", textContent: "Add"});
       const cancel = make("button", {type: "button", textContent: "Cancel", hidden: true});
@@ -140,13 +144,13 @@
         cancel.hidden = true;
       };
       cancel.onclick = clear;
-      form.append(title, status, notes, save, cancel);
+      form.append(title, link, status, notes, save, cancel);
       form.onsubmit = event => {
         event.preventDefault();
         run(async () => {
           const url = "/api/private/" + kind + (editing ? "/" + editing : "");
           await api(url, editing ? "PUT" : "POST",
-                    {title: title.value, notes: notes.value, status: status.value});
+                    {title: title.value, url: link.value, notes: notes.value, status: status.value});
           clear();
         });
       };
@@ -161,11 +165,13 @@
             const name = make("span", {textContent: row.title});
             const state = picker();
             state.value = row.status;
+            state.hidden = statuses.length < 2;
             state.onchange = () => run(() => api(url, "PUT", {status: state.value}));
             const edit = make("button", {type: "button", textContent: "Edit"});
             edit.onclick = () => {
               editing = row.id;
               title.value = row.title;
+              link.value = row.url || "";
               notes.value = row.notes;
               status.value = row.status;
               save.textContent = "Save";
@@ -181,6 +187,12 @@
             };
             const item = make("li");
             item.append(name, state, edit, remove);
+            if (row.url && row.url.startsWith("https://")) {
+              const line = make("p");
+              line.append(make("a", {href: row.url, textContent: "Open link ↗",
+                target: "_blank", rel: "noopener noreferrer"}));
+              item.append(line);
+            }
             if (row.notes) item.append(make("p", {textContent: row.notes}));
             list.append(item);
           });
@@ -190,7 +202,8 @@
 
     const sections = [
       makeSection("ideas", "Ideas", ["new", "exploring", "built", "dropped"]),
-      makeSection("learning", "Learning", ["planned", "learning", "done"])
+      makeSection("learning", "Learning", ["planned", "learning", "done"]),
+      makeSection("links", "Drive links", ["saved"])
     ];
 
     run(async () => {});
