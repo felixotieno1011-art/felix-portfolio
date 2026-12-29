@@ -1,4 +1,5 @@
 """Private data, all under /api/private/. One login check covers every route."""
+import os
 import re
 from datetime import date
 from urllib.parse import urlparse
@@ -79,6 +80,61 @@ def items(h, method, kind, has_id, rid, data):
     return reply(h, {"error": "Not found"}, 404)
 
 
+# Journal text is encrypted before it reaches the database. The key lives only in
+# JOURNAL_KEY. Without that exact key, old entries cannot be read.
+def journal(h, method, has_id, rid, data):
+    try:
+        from cryptography.fernet import Fernet, InvalidToken
+        cipher = Fernet(os.environ.get("JOURNAL_KEY", "").strip())
+    except (ImportError, ValueError):
+        return reply(h, {"error": "Journal is off: JOURNAL_KEY is missing or not valid"}, 503)
+
+    def unlock(token):
+        try:
+            return cipher.decrypt(token.encode()).decode()
+        except InvalidToken:
+            return None
+
+    with get_connection() as conn:
+        if method == "GET" and not has_id:
+            rows = conn.execute("SELECT * FROM journal ORDER BY entry_date DESC, id DESC").fetchall()
+            return reply(h, [{"id": r["id"], "entry_date": r["entry_date"], "body": unlock(r["body"])}
+                             for r in rows])
+
+        existing = None
+        if has_id:
+            existing = conn.execute("SELECT * FROM journal WHERE id = ?", (rid,)).fetchone()
+            if not existing:
+                return reply(h, {"error": "Entry not found"}, 404)
+
+        if method == "DELETE" and existing:
+            conn.execute("DELETE FROM journal WHERE id = ?", (rid,))
+            return reply(h, {"success": True})
+
+        if (method == "POST" and not has_id) or (method == "PUT" and existing):
+            day = str(data.get("entry_date") or "")
+            body = str(data.get("body") or "").strip()
+            try:
+                if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day):
+                    raise ValueError
+                date.fromisoformat(day)
+            except ValueError:
+                return reply(h, {"error": "Choose a valid date"}, 400)
+            if not body or len(body) > 20000:
+                return reply(h, {"error": "Write between 1 and 20,000 characters"}, 400)
+            locked = cipher.encrypt(body.encode()).decode()
+            if existing:
+                # never overwrite text that the current key cannot read
+                if unlock(existing["body"]) is None:
+                    return reply(h, {"error": "This entry was locked with a different key"}, 409)
+                conn.execute("UPDATE journal SET entry_date = ?, body = ? WHERE id = ?", (day, locked, rid))
+                return reply(h, {"success": True})
+            cur = conn.execute("INSERT INTO journal (entry_date, body) VALUES (?, ?)", (day, locked))
+            return reply(h, {"success": True, "id": cur.lastrowid}, 201)
+
+    return reply(h, {"error": "Not found"}, 404)
+
+
 def handle(h, method, path, rid=None, data=None):
     if not h.get_admin():
         return reply(h, {"error": "Unauthorized"}, 401)
@@ -86,6 +142,10 @@ def handle(h, method, path, rid=None, data=None):
     match = re.fullmatch(r"/api/private/(ideas|learning|links)(/[0-9]+)?", path)
     if match:
         return items(h, method, match.group(1), bool(match.group(2)), rid, data)
+
+    match = re.fullmatch(r"/api/private/journal(/[0-9]+)?", path)
+    if match:
+        return journal(h, method, bool(match.group(1)), rid, data)
 
     if method == "GET" and path == "/api/private/tasks":
         with get_connection() as conn:

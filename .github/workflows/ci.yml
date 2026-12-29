@@ -31,6 +31,7 @@ jobs:
       DATABASE_URL: ${{ matrix.url }}
       ADMIN_USER: ci-admin
       ADMIN_PASS: ci-only-password-123
+      JOURNAL_KEY: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
       TOTP_SECRET: GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ
     steps:
       - uses: actions/checkout@v4
