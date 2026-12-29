@@ -144,6 +144,25 @@ s, _ = call("POST", "/api/admin/now", {"content": "x" * 5001}, token)
 check("now page length limit", s == 400, s)
 call("POST", "/api/admin/now", {"content": before.get("content", "")}, token)
 
+# --- private tasks ---
+for method, url in (("GET", "/api/private/tasks"), ("POST", "/api/private/tasks"),
+                    ("PUT", "/api/private/tasks/1"), ("DELETE", "/api/private/tasks/1")):
+    s, _ = call(method, url, {"title": "x"} if method in ("POST", "PUT") else None)
+    check(f"{method} tasks blocked without token", s == 401, s)
+s, r = call("POST", "/api/private/tasks", {"title": "ZZ task", "due_date": "2027-01-15"}, token)
+check("task create", s == 201 and r.get("id"), s)
+tid = r.get("id")
+s, _ = call("POST", "/api/private/tasks", {"title": ""}, token)
+check("task needs a title", s == 400, s)
+s, _ = call("POST", "/api/private/tasks", {"title": "x", "due_date": "2027-02-30"}, token)
+check("task rejects impossible date", s == 400, s)
+s, _ = call("PUT", f"/api/private/tasks/{tid}", {"done": True}, token)
+_, rows = call("GET", "/api/private/tasks", token=token)
+mine = [t for t in rows if t["id"] == tid]
+check("task marked done, title kept", mine and mine[0]["done"] == 1 and mine[0]["title"] == "ZZ task", mine)
+s, _ = call("DELETE", f"/api/private/tasks/{tid}", token=token)
+check("task delete", s == 200, s)
+
 # --- logout ---
 s, _ = call("POST", "/api/admin/logout", {}, token)
 check("logout", s == 200, s)

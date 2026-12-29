@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Private | Felix Otieno</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f5ee; color: #1c1b17; font: 16px/1.6 system-ui, sans-serif; }
+    main { max-width: 700px; margin: 0 auto; padding: 32px 16px 80px; }
+    a { color: #8a6508; }
+    form, li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, button { font: inherit; padding: 8px 12px; border: 1px solid #cfcbbd; border-radius: 8px; background: #fff; color: inherit; }
+    button { cursor: pointer; }
+    #title { flex: 1 1 220px; }
+    ul { list-style: none; padding: 0; }
+    li { background: #fff; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+    li span { flex: 1 1 200px; overflow-wrap: anywhere; }
+    li.done span { text-decoration: line-through; color: #777; }
+    li small.late { color: #a83232; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a id="back" href="#">← Admin</a></p>
+    <h1>Tasks</h1>
+    <p id="status" role="status"></p>
+    <div id="app" hidden>
+      <form id="taskForm">
+        <input id="title" placeholder="New task" maxlength="200" required aria-label="Task">
+        <input id="due" type="date" aria-label="Due date (optional)">
+        <button type="submit">Add</button>
+      </form>
+      <ul id="tasks"></ul>
+    </div>
+  </main>
+  <script>
+    const adminPath = location.pathname.replace(/\/private$/, "");
+    const token = sessionStorage.getItem("adminToken");
+    const statusLine = document.getElementById("status");
+    document.getElementById("back").href = adminPath;
+
+    async function api(path, method = "GET", body) {
+      const response = await fetch(path, {
+        method,
+        headers: {"Content-Type": "application/json", Authorization: "Bearer " + token},
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (response.status === 401) {
+        document.getElementById("app").hidden = true;
+        document.getElementById("tasks").replaceChildren();
+        throw new Error("Please sign in on the admin page, then open this page from there.");
+      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function run(action) {
+      statusLine.textContent = "";
+      try { await action(); await load(); }
+      catch (error) { statusLine.textContent = error.message; }
+    }
+
+    async function load() {
+      const tasks = await api("/api/private/tasks");
+      const now = new Date();
+      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map(n => String(n).padStart(2, "0")).join("-");
+      const list = document.getElementById("tasks");
+      list.replaceChildren();
+      tasks.forEach(task => {
+        const item = document.createElement("li");
+        if (task.done) item.className = "done";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = Boolean(task.done);
+        box.setAttribute("aria-label", "Done: " + task.title);
+        box.onchange = () => run(() => api("/api/private/tasks/" + task.id, "PUT", {done: box.checked}));
+        const title = document.createElement("span");
+        title.textContent = task.title;
+        const due = document.createElement("small");
+        if (task.due_date) {
+          due.textContent = "Due " + task.due_date;
+          if (!task.done && task.due_date < today) due.className = "late";
+        }
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Delete";
+        remove.onclick = () => {
+          if (confirm("Delete this task?")) run(() => api("/api/private/tasks/" + task.id, "DELETE"));
+        };
+        item.append(box, title, due, remove);
+        list.appendChild(item);
+      });
+      document.getElementById("app").hidden = false;
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", event => {
+      event.preventDefault();
+      run(async () => {
+        await api("/api/private/tasks", "POST", {
+          title: document.getElementById("title").value,
+          due_date: document.getElementById("due").value
+        });
+        event.target.reset();
+      });
+    });
+
+    run(async () => {});
+  </script>
+</body>
+</html>

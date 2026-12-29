@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 from app.admin import authenticate_admin, hash_password
 from app.database import get_connection
 from app.totp import second_factor_ok
+from app import private
 from app.security import (
     MAX_LOGIN_ATTEMPTS, _hash, clear_login_attempts, create_session,
     login_is_limited, record_failed_login,
@@ -489,6 +490,8 @@ def sitemap(h):
 # ---------- routing hooks used by main.py ----------
 
 def handle_get(h, path):
+    if path.startswith("/api/private/"):
+        return private.handle(h, "GET", path)
     photo = re.match(r"^/api/images/(\d{1,9})\.jpg$", path)
     if photo:
         return serve_image(h, int(photo.group(1)))
@@ -549,6 +552,8 @@ def handle_get(h, path):
 
 
 def handle_post(h, path, data):
+    if path.startswith("/api/private/"):
+        return private.handle(h, "POST", path, data=data)
     if path == "/api/contact":
         return contact(h, data)
     if path == "/api/admin/login":
@@ -575,6 +580,8 @@ def handle_post(h, path, data):
 
 
 def handle_put(h, path, rid, data):
+    if path.startswith("/api/private/"):
+        return private.handle(h, "PUT", path, rid, data)
     audit(h, "PUT", path)
     if path.startswith("/api/admin/projects/"):
         return update_project(h, rid, data)
@@ -592,6 +599,8 @@ def handle_put(h, path, rid, data):
 
 
 def handle_delete(h, path, rid):
+    if path.startswith("/api/private/"):
+        return private.handle(h, "DELETE", path, rid)
     audit(h, "DELETE", path)
     if path.startswith("/api/admin/activity/"):
         user = h.get_admin()

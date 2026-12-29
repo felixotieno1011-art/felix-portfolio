@@ -4,7 +4,7 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "portfolio.db"
 DATABASE_URL = os.environ.get("DATABASE_URL")
-SCHEMA_VERSION = "7"
+SCHEMA_VERSION = "8"
 
 
 class PgResult:
@@ -152,6 +152,13 @@ def initialize_database():
             slug TEXT UNIQUE NOT NULL,
             content TEXT NOT NULL,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )""",
+        f"""CREATE TABLE IF NOT EXISTS tasks (
+            id {pk},
+            title TEXT NOT NULL,
+            due_date TEXT DEFAULT '',
+            done INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )""",
         f"""CREATE TABLE IF NOT EXISTS images (
             id {pk},

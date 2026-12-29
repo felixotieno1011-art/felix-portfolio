@@ -138,8 +138,8 @@ class PortfolioHandler(BaseHTTPRequestHandler):
 
         path = urlparse(self.path).path
 
-        if ADMIN_PATH and path == ADMIN_PATH:
-            admin_file = PRIVATE_DIR / "admin.html"
+        if ADMIN_PATH and path in (ADMIN_PATH, ADMIN_PATH + "/private"):
+            admin_file = PRIVATE_DIR / ("admin.html" if path == ADMIN_PATH else "dashboard.html")
 
             if admin_file.is_file():
                 content = admin_file.read_bytes()
