@@ -17,6 +17,11 @@
     ul { list-style: none; padding: 0; }
     li { background: #fff; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
     li span { flex: 1 1 200px; overflow-wrap: anywhere; }
+    textarea, select { font: inherit; padding: 8px 12px; border: 1px solid #cfcbbd; border-radius: 8px; background: #fff; color: inherit; }
+    textarea { flex: 1 1 100%; min-height: 70px; }
+    form input[type=text] { flex: 1 1 220px; }
+    li p { flex: 1 1 100%; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #575449; }
+    h2 { margin-top: 36px; }
     li.done span { text-decoration: line-through; color: #777; }
     li small.late { color: #a83232; font-weight: 700; }
   </style>
@@ -24,15 +29,17 @@
 <body>
   <main>
     <p><a id="back" href="#">← Admin</a></p>
-    <h1>Tasks</h1>
+    <h1>Private dashboard</h1>
     <p id="status" role="status"></p>
     <div id="app" hidden>
+      <h2>Tasks</h2>
       <form id="taskForm">
         <input id="title" placeholder="New task" maxlength="200" required aria-label="Task">
         <input id="due" type="date" aria-label="Due date (optional)">
         <button type="submit">Add</button>
       </form>
       <ul id="tasks"></ul>
+      <div id="sections"></div>
     </div>
   </main>
   <script>
@@ -49,7 +56,7 @@
       });
       if (response.status === 401) {
         document.getElementById("app").hidden = true;
-        document.getElementById("tasks").replaceChildren();
+        document.querySelectorAll("ul").forEach(list => list.replaceChildren());
         throw new Error("Please sign in on the admin page, then open this page from there.");
       }
       const data = await response.json();
@@ -94,6 +101,7 @@
         item.append(box, title, due, remove);
         list.appendChild(item);
       });
+      await Promise.all(sections.map(section => section.load()));
       document.getElementById("app").hidden = false;
     }
 
@@ -107,6 +115,83 @@
         event.target.reset();
       });
     });
+
+    function makeSection(kind, heading, statuses) {
+      const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+      const picker = () => {
+        const select = make("select");
+        select.setAttribute("aria-label", "Status");
+        statuses.forEach(value => select.add(new Option(value, value)));
+        return select;
+      };
+      const form = make("form");
+      const title = make("input", {type: "text", placeholder: "Title", maxLength: 200, required: true});
+      const status = picker();
+      const notes = make("textarea", {placeholder: "Notes (optional)", maxLength: 5000});
+      const save = make("button", {type: "submit", textContent: "Add"});
+      const cancel = make("button", {type: "button", textContent: "Cancel", hidden: true});
+      const list = make("ul");
+      let editing = null;
+
+      const clear = () => {
+        editing = null;
+        form.reset();
+        save.textContent = "Add";
+        cancel.hidden = true;
+      };
+      cancel.onclick = clear;
+      form.append(title, status, notes, save, cancel);
+      form.onsubmit = event => {
+        event.preventDefault();
+        run(async () => {
+          const url = "/api/private/" + kind + (editing ? "/" + editing : "");
+          await api(url, editing ? "PUT" : "POST",
+                    {title: title.value, notes: notes.value, status: status.value});
+          clear();
+        });
+      };
+      document.getElementById("sections").append(make("h2", {textContent: heading}), form, list);
+
+      return {
+        async load() {
+          const rows = await api("/api/private/" + kind);
+          list.replaceChildren();
+          rows.forEach(row => {
+            const url = "/api/private/" + kind + "/" + row.id;
+            const name = make("span", {textContent: row.title});
+            const state = picker();
+            state.value = row.status;
+            state.onchange = () => run(() => api(url, "PUT", {status: state.value}));
+            const edit = make("button", {type: "button", textContent: "Edit"});
+            edit.onclick = () => {
+              editing = row.id;
+              title.value = row.title;
+              notes.value = row.notes;
+              status.value = row.status;
+              save.textContent = "Save";
+              cancel.hidden = false;
+              title.focus();
+            };
+            const remove = make("button", {type: "button", textContent: "Delete"});
+            remove.onclick = () => {
+              if (confirm("Delete this?")) run(async () => {
+                await api(url, "DELETE");
+                if (editing === row.id) clear();
+              });
+            };
+            const item = make("li");
+            item.append(name, state, edit, remove);
+            if (row.notes) item.append(make("p", {textContent: row.notes}));
+            list.append(item);
+          });
+        }
+      };
+    }
+
+    const sections = [
+      makeSection("ideas", "Ideas", ["new", "exploring", "built", "dropped"]),
+      makeSection("learning", "Learning", ["planned", "learning", "done"])
+    ];
 
     run(async () => {});
   </script>

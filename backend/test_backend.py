@@ -163,6 +163,26 @@ check("task marked done, title kept", mine and mine[0]["done"] == 1 and mine[0][
 s, _ = call("DELETE", f"/api/private/tasks/{tid}", token=token)
 check("task delete", s == 200, s)
 
+# --- ideas and learning ---
+for kind, later in (("ideas", "built"), ("learning", "done")):
+    base = f"/api/private/{kind}"
+    s, _ = call("GET", base)
+    check(f"{kind} blocked without token", s == 401, s)
+    s, r = call("POST", base, {"title": "ZZ item", "notes": "n"}, token)
+    check(f"{kind} create", s == 201 and r.get("id"), s)
+    iid = r.get("id")
+    s, _ = call("PUT", f"{base}/{iid}", {"status": "nonsense"}, token)
+    check(f"{kind} rejects unknown status", s == 400, s)
+    call("PUT", f"{base}/{iid}", {"status": later}, token)
+    _, rows = call("GET", base, token=token)
+    mine = [x for x in rows if x["id"] == iid]
+    check(f"{kind} update keeps notes", mine and mine[0]["status"] == later and mine[0]["notes"] == "n", mine)
+    other = "learning" if kind == "ideas" else "ideas"
+    s, _ = call("DELETE", f"/api/private/{other}/{iid}", token=token)
+    check(f"{kind} not reachable through {other}", s == 404, s)
+    s, _ = call("DELETE", f"{base}/{iid}", token=token)
+    check(f"{kind} delete", s == 200, s)
+
 # --- logout ---
 s, _ = call("POST", "/api/admin/logout", {}, token)
 check("logout", s == 200, s)

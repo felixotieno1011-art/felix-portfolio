@@ -26,9 +26,58 @@ def clean_task(data, existing):
     return title, due, 1 if done in (True, 1, "1", "true") else 0
 
 
+# Ideas and learning share one table; the first status is the default.
+STATUSES = {
+    "ideas": ("new", "exploring", "built", "dropped"),
+    "learning": ("planned", "learning", "done"),
+}
+
+
+def items(h, method, kind, has_id, rid, data):
+    with get_connection() as conn:
+        if method == "GET" and not has_id:
+            rows = conn.execute("SELECT * FROM items WHERE kind = ? ORDER BY id DESC", (kind,)).fetchall()
+            return reply(h, [dict(r) for r in rows])
+
+        existing = None
+        if has_id:
+            existing = conn.execute("SELECT * FROM items WHERE id = ? AND kind = ?", (rid, kind)).fetchone()
+            if not existing:
+                return reply(h, {"error": "Item not found"}, 404)
+
+        if method == "DELETE" and existing:
+            conn.execute("DELETE FROM items WHERE id = ?", (rid,))
+            return reply(h, {"success": True})
+
+        if (method == "POST" and not has_id) or (method == "PUT" and existing):
+            old = existing or {"title": "", "notes": "", "status": STATUSES[kind][0]}
+            title = str(data.get("title", old["title"]) or "").strip()
+            notes = str(data.get("notes", old["notes"]) or "").strip()
+            status = str(data.get("status", old["status"]))
+            if not title or len(title) > 200:
+                return reply(h, {"error": "A title of 200 characters or fewer is needed"}, 400)
+            if len(notes) > 5000:
+                return reply(h, {"error": "Notes must be 5,000 characters or fewer"}, 400)
+            if status not in STATUSES[kind]:
+                return reply(h, {"error": "Unknown status"}, 400)
+            if existing:
+                conn.execute("UPDATE items SET title = ?, notes = ?, status = ? WHERE id = ?",
+                             (title, notes, status, rid))
+                return reply(h, {"success": True})
+            cur = conn.execute("INSERT INTO items (kind, title, notes, status) VALUES (?, ?, ?, ?)",
+                               (kind, title, notes, status))
+            return reply(h, {"success": True, "id": cur.lastrowid}, 201)
+
+    return reply(h, {"error": "Not found"}, 404)
+
+
 def handle(h, method, path, rid=None, data=None):
     if not h.get_admin():
         return reply(h, {"error": "Unauthorized"}, 401)
+
+    match = re.fullmatch(r"/api/private/(ideas|learning)(/[0-9]+)?", path)
+    if match:
+        return items(h, method, match.group(1), bool(match.group(2)), rid, data)
 
     if method == "GET" and path == "/api/private/tasks":
         with get_connection() as conn:
