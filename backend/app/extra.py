@@ -425,7 +425,7 @@ def rss(h):
         summary = text[:300] + ("..." if len(text) > 300 else "")
         items.append(
             f"<item><title>{escape(p['title'])}</title><link>{escape(link)}</link>"
-            f"<guid>{escape(link)}</guid><pubDate>{rfc822(p['published_at'] or p['created_at'])}</pubDate>"
+            f"<guid>{escape(link)}</guid><pubDate>{rfc822(p['created_at'])}</pubDate>"
             f"<description>{escape(summary)}</description></item>")
     xml = ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
            "<title>Felix Otieno | Blog</title>"

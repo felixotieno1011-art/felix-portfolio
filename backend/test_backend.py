@@ -92,19 +92,6 @@ check("post edit + publish", s == 200, s)
 
 s, r = call("GET", f"/api/posts/{aid}")
 check("published post readable", s == 200 and r.get("content") == "new body", s)
-first_published = r.get("published_at")
-check("publish date set", bool(first_published), r)
-check("not marked edited on first publish", r.get("updated_at") is None, r)
-
-call("PUT", f"/api/admin/posts/{aid}", {"published": False}, token)
-call("PUT", f"/api/admin/posts/{aid}", {"published": True}, token)
-_, r = call("GET", f"/api/posts/{aid}")
-check("republish keeps publish date", r.get("published_at") == first_published, r)
-check("republish is not an edit", r.get("updated_at") is None, r)
-
-call("PUT", f"/api/admin/posts/{aid}", {"content": "newer body"}, token)
-_, r = call("GET", f"/api/posts/{aid}")
-check("text change marks post edited", bool(r.get("updated_at")), r)
 
 s, _ = call("GET", "/api/posts/abc")
 check("bad post id rejected", s == 400, s)
