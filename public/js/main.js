@@ -101,6 +101,15 @@ async function loadProjects() {
         }
         body.appendChild(links);
       }
+      if (project.title.toLowerCase().replace(/[^a-z0-9]/g, "") === "zerotrustapigateway") {
+        const study = document.createElement("a");
+        study.className = "btn btn-outline btn-small";
+        study.href = "/case-studies/zero-trust.html";
+        study.textContent = "Case study →";
+        const row = body.querySelector(".project-links") || body.appendChild(
+          Object.assign(document.createElement("div"), {className: "project-links"}));
+        row.appendChild(study);
+      }
       card.appendChild(body);
 
       // Diagram first, then the photo set in the admin page (if any)

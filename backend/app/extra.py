@@ -479,7 +479,8 @@ def sitemap(h):
     base = escape(base_url(h))
     with get_connection() as conn:
         posts = conn.execute("SELECT id FROM posts WHERE published = 1 ORDER BY id DESC").fetchall()
-    urls = [f"<url><loc>{base}/</loc></url>"]
+    urls = [f"<url><loc>{base}/</loc></url>",
+            f"<url><loc>{base}/case-studies/zero-trust.html</loc></url>"]
     urls += [f"<url><loc>{base}/blog/{p['id']}</loc></url>" for p in posts]
     xml = ('<?xml version="1.0" encoding="UTF-8"?>'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'

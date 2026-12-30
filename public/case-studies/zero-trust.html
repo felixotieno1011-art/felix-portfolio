@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f5ee">
+  <title>Zero-Trust API Gateway case study | Felix Otieno</title>
+  <meta name="description" content="How a small reverse proxy checks every request before it reaches a backend, and where its protection ends.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Case study: Zero-Trust API Gateway">
+  <meta property="og:description" content="How a small reverse proxy checks every request before it reaches a backend, and where its protection ends.">
+  <meta property="og:url" content="https://felix-otieno.vercel.app/case-studies/zero-trust.html">
+  <meta property="og:image" content="https://felix-otieno.vercel.app/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://felix-otieno.vercel.app/case-studies/zero-trust.html">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .study { max-width: 800px; margin: 60px auto; padding: 0 20px; color: var(--muted); line-height: 1.8; }
+    .study h2 { color: var(--text); margin: 44px 0 12px; font-size: 1.4rem; }
+    .study p { margin-bottom: 14px; }
+    .study ol, .study ul { padding-left: 22px; }
+    .study li { margin-bottom: 10px; }
+    .study img { max-width: 100%; height: auto; margin-top: 20px; }
+    .back-link { display: inline-block; color: var(--accent); font-weight: 700; margin-bottom: 35px; }
+  </style>
+</head>
+<body>
+  <main class="study">
+    <a class="back-link" href="/#projects">← Back to projects</a>
+    <p class="section-label">CASE STUDY</p>
+    <h1 class="section-title">Zero-Trust <span>API Gateway.</span></h1>
+    <p>A learning project: a reverse proxy that checks every request before it reaches a backend service.
+       It is built with Python, Starlette, Redis and PostgreSQL. It is not a production-hardened product.</p>
+    <p><a class="btn btn-primary btn-small" href="https://github.com/felixotieno1011-art/zero-trust-gateway" target="_blank" rel="noopener noreferrer">Read the code ↗</a></p>
+
+    <h2>The problem</h2>
+    <p>When each backend service does its own authentication and filtering, the rules drift apart, and one
+       forgotten check exposes a service. This project puts those checks in one place and keeps the services
+       off the public network.</p>
+
+    <img src="/img/zero-trust.svg" alt="Zero-Trust Gateway request path diagram">
+
+    <h2>The path of a request</h2>
+    <ol>
+      <li><strong>Audit log.</strong> Each request gets an ID and one structured log line. Request bodies, query strings and tokens are not logged.</li>
+      <li><strong>Size limit.</strong> Bodies over 1 MiB are refused before they are read into memory.</li>
+      <li><strong>Rate limit.</strong> A sliding window kept in Redis limits how fast one address can call.</li>
+      <li><strong>Web application firewall.</strong> Decodes and normalises input, then scores it against SQL injection and script injection patterns.</li>
+      <li><strong>Authentication.</strong> Verifies the access token, applies a per-user limit and passes the verified identity to the backend.</li>
+    </ol>
+
+    <h2>Decisions worth explaining</h2>
+    <p><strong>Never trust identity headers from the client.</strong> The gateway removes any incoming
+       <code>X-User-Id</code> and <code>X-User-Email</code> before adding its own, so a caller cannot claim to be someone else.</p>
+    <p><strong>A refresh token works once.</strong> Each use replaces it. The database deletes and returns the old
+       token in one step, so two simultaneous requests cannot both succeed. If a correctly signed token that is no
+       longer stored comes back, the gateway treats it as possible theft and ends all of that user's sessions.</p>
+    <p><strong>Store a hash, not the token.</strong> The database keeps only a SHA-256 digest of each refresh token,
+       so a leaked table does not hand out working sessions.</p>
+    <p><strong>Network isolation carries part of the trust.</strong> In the Docker Compose setup only the gateway
+       publishes a port. The backends, database and Redis sit on internal networks.</p>
+
+    <h2>Testing</h2>
+    <p>The test suite starts the services and attacks them: tampered and malformed tokens, using one token type as
+       another, firewall evasion attempts, oversized bodies and rate limits. GitHub Actions also builds the whole
+       Docker stack for an end-to-end check and scans for vulnerable dependencies, leaked secrets and risky code.</p>
+
+    <h2>What it does not protect against</h2>
+    <ul>
+      <li>The firewall matches patterns and can be bypassed. Backends still need parameterised queries and output encoding.</li>
+      <li>Ending a session does not cancel access tokens already issued. They stay valid until they expire, 15 minutes by default.</li>
+      <li>If Redis is unreachable, rate limiting lets requests through. This favours availability over strictness.</li>
+      <li>The endpoint-specific rate limits have a known gap that I still need to fix.</li>
+      <li>There are no roles: any signed-in user can reach any backend route.</li>
+      <li>Tokens are signed with one shared secret, so a compromised gateway could forge them.</li>
+      <li>HTTPS has to be provided by whatever runs in front of it.</li>
+    </ul>
+
+    <h2>What I would do next</h2>
+    <p>Close the rate limit gap, add role-based access, and move to asymmetric signing so that the gateway can
+       check tokens without being able to create them.</p>
+  </main>
+</body>
+</html>
