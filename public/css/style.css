@@ -184,3 +184,23 @@ main { counter-reset: section; }
 .project-media { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }
 .project-media .project-image + .project-image { margin-top: 0; }
 .project-image:not([src$=".svg"]) { height: auto; max-height: 280px; background: none; }
+
+/* ===== 2026 tidy-up: delete from here down to undo ===== */
+.hero { padding-top: 56px; padding-bottom: 56px; }
+.hero h1 { margin-bottom: 24px; }
+.hero-meta, .project-number { display: none; }
+.project-card, #projectsGrid .is-featured { padding: 22px; }
+.project-card p { margin-bottom: 14px; }
+.project-card .tags { margin-bottom: 16px; }
+.project-card .tags span:nth-child(n+5) { display: none; }
+.is-featured .project-image { height: 200px; }
+#projectsGrid .project-card:not(.is-featured) .project-image { display: none; }
+#projectsGrid .project-card:not(.is-featured) .project-media { display: none; }
+.contact-form label { font-size: 0.85rem; font-weight: 600; margin-bottom: -6px; }
+
+@media (max-width: 760px) {
+  .hero { padding-top: 32px; padding-bottom: 40px; }
+  .availability { margin-bottom: 20px; }
+  .hero-actions { gap: 10px; margin-top: 20px; }
+  .hero-actions .btn:nth-child(n+3) { flex: 1 1 calc(50% - 5px); }
+}
