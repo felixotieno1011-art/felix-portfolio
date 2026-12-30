@@ -209,7 +209,7 @@ function renderPosts(posts) {
     const title = document.createElement("h3");
     const titleLink = document.createElement("a");
     titleLink.className = "blog-link";
-    titleLink.href = "post.html?id=" + encodeURIComponent(post.id);
+    titleLink.href = "/blog/" + encodeURIComponent(post.id);
     titleLink.textContent = post.title;
     title.appendChild(titleLink);
 

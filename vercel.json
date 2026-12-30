@@ -18,6 +18,14 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/post.html",
+      "has": [{ "type": "query", "key": "id", "value": "(?<id>[0-9]+)" }],
+      "destination": "/blog/:id",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/api/index" }
   ]

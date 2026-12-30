@@ -123,6 +123,22 @@ check("text change marks post edited", bool(r.get("updated_at")), r)
 s, _ = call("GET", "/api/posts/abc")
 check("bad post id rejected", s == 400, s)
 
+# --- article page for link previews ---
+def get_page(path):
+    try:
+        with urllib.request.urlopen(BASE + path) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+call("PUT", f"/api/admin/posts/{aid}", {"title": 'ZZ <b>"post"</b>'}, token)
+s, html = get_page(f"/blog/{aid}")
+check("article page served", s == 200 and 'property="og:title"' in html, s)
+check("article title is escaped", "<b>" not in html and "&lt;b&gt;" in html)
+call("PUT", f"/api/admin/posts/{aid}", {"published": False}, token)
+s, html = get_page(f"/blog/{aid}")
+check("draft has no article page", s == 404 and "ZZ" not in html, s)
+
 # --- cleanup / delete ---
 s, _ = call("DELETE", f"/api/admin/posts/{aid}", token=token)
 check("post delete", s == 200, s)

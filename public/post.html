@@ -3,137 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Technical articles and cybersecurity insights by Felix Otieno.">
-  <meta name="theme-color" content="#f7f5ee">
   <title>Article | Felix Otieno</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    .article-container {
-      max-width: 850px;
-      margin: 80px auto;
-      padding: 0 20px;
-    }
-    .article-content {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      color: var(--muted);
-      font-size: 1rem;
-      line-height: 1.9;
-      margin-top: 35px;
-    }
-    .article-content figure { margin: 24px 0; white-space: normal; }
-    .article-content img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: auto; }
-    .article-content figcaption { font-size: 0.85rem; text-align: center; margin-top: 8px; }
-    .article-meta {
-      color: var(--accent);
-      font-family: monospace;
-      margin-top: 15px;
-    }
-    .back-link {
-      display: inline-block;
-      color: var(--accent);
-      font-weight: 700;
-      margin-bottom: 35px;
-    }
-    .article-error {
-      color: var(--muted);
-      margin-top: 30px;
-    }
-  </style>
 </head>
 <body>
-  <main class="article-container">
-    <a class="back-link" href="index.html#blog">← Back to Blog</a>
-
-    <article>
-      <p class="section-label">KNOWLEDGE & INSIGHTS</p>
-      <h1 class="section-title" id="articleTitle">Loading article...</h1>
-      <p class="article-meta" id="articleDate"></p>
-      <div class="article-content" id="articleContent"></div>
-      <p class="article-error" id="articleError" role="status"></p>
-    </article>
-  </main>
-
+  <p><a href="/#blog">Back to the blog</a></p>
   <script>
-    async function loadArticle() {
-      const params = new URLSearchParams(window.location.search);
-      const id = params.get("id");
-
-      if (!id || !/^\d+$/.test(id)) {
-        showError("Invalid article address.");
-        return;
-      }
-
-      try {
-        const response = await fetch("/api/posts/" + id);
-
-        if (!response.ok) {
-          throw new Error("Article not found or no longer published.");
-        }
-
-        const post = await response.json();
-
-        document.title = post.title + " | Felix Otieno";
-        document.getElementById("articleTitle").textContent = post.title;
-        renderContent(post.content);
-        document.getElementById("articleDate").textContent = dateLine(post);
-      } catch (error) {
-        showError(error.message);
-      }
-    }
-
-    // Only a line that is an https image address becomes a picture.
-    // Everything else stays plain text, so no HTML is ever run.
-    function renderContent(content) {
-      const box = document.getElementById("articleContent");
-      box.replaceChildren();
-      const imageLine = /^\s*(https:\/\/\S+\.(?:png|jpe?g|webp|gif|svg))\s*(?:\|\s*(.*?))?\s*$/i;
-      let text = [];
-      const flush = () => {
-        if (text.length) box.appendChild(document.createTextNode(text.join("\n")));
-        text = [];
-      };
-
-      content.split(/\r?\n/).forEach(line => {
-        const match = line.match(imageLine);
-        if (!match) return text.push(line);
-        flush();
-        const figure = document.createElement("figure");
-        const img = document.createElement("img");
-        img.src = match[1];
-        img.alt = match[2] || "Article illustration";
-        figure.appendChild(img);
-        if (match[2]) {
-          const caption = document.createElement("figcaption");
-          caption.textContent = match[2];
-          figure.appendChild(caption);
-        }
-        box.appendChild(figure);
-      });
-      flush();
-    }
-
-    function formatDate(value) {
-      const date = new Date(value.replace(" ", "T").slice(0, 19) + "Z");
-      return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    }
-
-    function dateLine(post) {
-      const parts = [];
-      const published = post.published_at || post.created_at;
-      if (published) parts.push("Published " + formatDate(published));
-      if (post.updated_at) parts.push("Edited " + formatDate(post.updated_at));
-      return parts.join(" · ");
-    }
-
-    function showError(message) {
-      document.getElementById("articleTitle").textContent = "Article unavailable";
-      document.getElementById("articleContent").textContent = "";
-      document.getElementById("articleError").textContent = message;
-    }
-
-    loadArticle();
+    // Old article addresses move to /blog/<number>
+    const id = new URLSearchParams(location.search).get("id");
+    if (/^[0-9]+$/.test(id || "")) location.replace("/blog/" + id);
   </script>
 </body>
 </html>

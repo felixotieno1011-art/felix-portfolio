@@ -14,7 +14,7 @@ from xml.sax.saxutils import escape
 from app.admin import authenticate_admin, hash_password
 from app.database import get_connection
 from app.totp import second_factor_ok
-from app import private
+from app import blog, private
 from app.security import (
     MAX_LOGIN_ATTEMPTS, _hash, clear_login_attempts, create_session,
     login_is_limited, record_failed_login,
@@ -451,12 +451,13 @@ def rss(h):
         posts = conn.execute("SELECT * FROM posts WHERE published = 1 ORDER BY id DESC LIMIT 30").fetchall()
     items = []
     for p in posts:
-        link = f"{base}/post.html?id={p['id']}"
+        link = f"{base}/blog/{p['id']}"
+        old_link = f"{base}/post.html?id={p['id']}"
         text = IMAGE_LINE.sub("", p["content"]).strip()
         summary = text[:300] + ("..." if len(text) > 300 else "")
         items.append(
             f"<item><title>{escape(p['title'])}</title><link>{escape(link)}</link>"
-            f"<guid>{escape(link)}</guid><pubDate>{rfc822(p['published_at'] or p['created_at'])}</pubDate>"
+            f"<guid>{escape(old_link)}</guid><pubDate>{rfc822(p['published_at'] or p['created_at'])}</pubDate>"
             f"<description>{escape(summary)}</description></item>")
     xml = ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
            "<title>Felix Otieno | Blog</title>"
@@ -479,7 +480,7 @@ def sitemap(h):
     with get_connection() as conn:
         posts = conn.execute("SELECT id FROM posts WHERE published = 1 ORDER BY id DESC").fetchall()
     urls = [f"<url><loc>{base}/</loc></url>"]
-    urls += [f"<url><loc>{base}/post.html?id={p['id']}</loc></url>" for p in posts]
+    urls += [f"<url><loc>{base}/blog/{p['id']}</loc></url>" for p in posts]
     xml = ('<?xml version="1.0" encoding="UTF-8"?>'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
            + "".join(urls) + "</urlset>")
@@ -527,6 +528,10 @@ def handle_get(h, path):
         h.send_json({"skills": [i for i in items if i["kind"] == "skill"],
                      "experience": [i for i in items if i["kind"] == "experience"]})
         return True
+
+    article = re.match(r"^/blog/([0-9]{1,9})$", path)
+    if article:
+        return blog.page(h, int(article.group(1)), base_url(h))
 
     if path == "/rss.xml":
         return rss(h)
