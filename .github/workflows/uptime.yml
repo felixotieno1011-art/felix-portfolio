@@ -1,0 +1,15 @@
+name: Uptime
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check site and API
+        run: |
+          SITE=https://felix-otieno.vercel.app
+          curl -fsS --retry 3 --retry-delay 20 --max-time 30 "$SITE/" > /dev/null
+          curl -fsS --retry 3 --retry-delay 20 --max-time 30 "$SITE/api/projects" | grep -q '"title"'
