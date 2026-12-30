@@ -13,7 +13,7 @@
   --surface-light:#efece3;
   --text:#1c1b17;
   --muted:#575449;
-  --accent:#b8860b;
+  --accent:#8a6508;
   --border:rgba(28,27,23,.12);
 }
 * {box-sizing:border-box;margin:0;padding:0}
@@ -164,6 +164,12 @@ select {
 .log-row {display:grid;grid-template-columns:170px 1fr;gap:2px 14px;padding:9px 0;border-top:1px solid var(--border);font-size:.85rem}
 .log-row:first-child {border-top:0}
 @media(max-width:650px) {.log-row {grid-template-columns:1fr}}
+#status {position:fixed;left:5%;right:5%;bottom:16px;z-index:60;margin:0;background:var(--text);color:#fff;padding:12px 16px;border-radius:8px;text-align:center}
+#status:empty {display:none}
+.project {scroll-margin-top:90px}
+form {scroll-margin-top:90px}
+.tabs {display:flex;gap:8px;overflow-x:auto;margin-top:24px;padding-bottom:4px}
+.tabs .btn {white-space:nowrap;margin:0}
 </style>
 </head>
 <body>
@@ -225,6 +231,8 @@ select {
           <input id="image" type="url" placeholder="https://...">
           <label for="imageFile">Or upload a photo from this device</label>
           <input id="imageFile" type="file" accept="image/*">
+          <label for="sortOrder">Order (smaller numbers show first)</label>
+          <input id="sortOrder" type="number" min="0" max="9999" value="0">
           <div class="check-row">
             <input id="published" type="checkbox">
             <label for="published">Publish this project</label>
@@ -394,7 +402,8 @@ let token = sessionStorage.getItem("adminToken");
 function setStatus(message) {
   const el = document.getElementById("status");
   el.textContent = message;
-  el.scrollIntoView({behavior: "smooth", block: "center"});
+  clearTimeout(setStatus.timer);
+  setStatus.timer = setTimeout(() => el.textContent = "", 6000);
 }
 
 async function request(path, options={}) {
@@ -406,6 +415,11 @@ async function request(path, options={}) {
 
   const response = await fetch(path,{...options,headers});
   const data = await response.json();
+  if (response.status === 401 && data.error === "Unauthorized" && token) {
+    sessionStorage.removeItem("adminToken");
+    sessionStorage.setItem("sessionExpired", "1");
+    location.reload();
+  }
   if (!response.ok) throw new Error(data.error || "Request failed");
   if ((options.method || "GET") !== "GET" && !path.endsWith("/login")) {
     setTimeout(loadActivity, 500);
@@ -537,7 +551,8 @@ document.getElementById("projectForm").addEventListener("submit",async event=>{
     image_url:document.getElementById("image").value,
     demo_url:document.getElementById("demo").value,
     published:document.getElementById("published").checked,
-    featured:document.getElementById("featured").checked
+    featured:document.getElementById("featured").checked,
+    sort_order:Number(document.getElementById("sortOrder").value) || 0
   };
 
   try {
@@ -561,7 +576,8 @@ function editProject(project) {
   document.getElementById("demo").value=project.demo_url||"";
   document.getElementById("published").checked=Boolean(project.published);
   document.getElementById("featured").checked=Boolean(project.featured);
-  window.scrollTo({top:0,behavior:"smooth"});
+  document.getElementById("sortOrder").value=project.sort_order||0;
+  document.getElementById("projectForm").scrollIntoView({behavior:"smooth"});
 }
 
 function resetForm() {
@@ -593,7 +609,7 @@ async function loadPosts() {
 
     posts.forEach(post => {
       const article = document.createElement("div");
-      article.className = "project-card";
+      article.className = "project";
 
       const heading = document.createElement("h3");
       heading.textContent = post.title;
@@ -611,7 +627,7 @@ async function loadPosts() {
       editButton.addEventListener("click", () => editPost(post));
 
       const deleteButton = document.createElement("button");
-      deleteButton.className = "btn btn-outline";
+      deleteButton.className = "btn btn-danger";
       deleteButton.textContent = "Delete";
       deleteButton.addEventListener("click", () => deletePost(post.id));
 
@@ -1027,6 +1043,27 @@ async function loadImages() {
     });
   } catch (error) { setStatus(error.message); }
 }
+</script>
+<script>
+(() => {
+  const groups = {Projects:"#projectForm,#projects,#images", Blog:"#postForm",
+    Messages:"#messages", Content:"#nowForm,#profileForm", Security:"#passwordForm,#activity"};
+  const dashboard = document.getElementById("dashboard");
+  const sections = [...dashboard.querySelectorAll(":scope > section")];
+  const bar = mk("nav", "tabs");
+  function show(name) {
+    sections.forEach(s => s.classList.toggle("hidden", !s.querySelector(groups[name])));
+    [...bar.children].forEach(b => b.className = "btn " + (b.textContent === name ? "btn-primary" : "btn-outline"));
+  }
+  Object.keys(groups).forEach(name => bar.appendChild(mk("button", "btn", name)));
+  [...bar.children].forEach(b => { b.type = "button"; b.onclick = () => show(b.textContent); });
+  dashboard.querySelector(".stats").after(bar);
+  show("Projects");
+  if (sessionStorage.getItem("sessionExpired")) {
+    sessionStorage.removeItem("sessionExpired");
+    setStatus("Your session expired. Please sign in again.");
+  }
+})();
 </script>
 </body>
 </html>
