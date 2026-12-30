@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app.database import get_connection, initialize_database
 
-TABLES = ["projects", "posts", "messages", "profile_items", "activity_log", "pages", "tasks", "items", "journal"]
+TABLES = ["projects", "posts", "messages", "profile_items", "activity_log", "pages", "tasks", "items", "journal", "images"]
 
 initialize_database()
 data = {}

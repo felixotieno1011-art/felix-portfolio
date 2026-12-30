@@ -1,0 +1,34 @@
+name: Backup
+on:
+  schedule:
+    - cron: "0 2 * * *"   # 05:00 Nairobi
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt
+      - name: Export
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          test -n "$DATABASE_URL"
+          cd backend && python export_data.py
+      - name: Encrypt
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$PASS"
+          f=$(ls backups/*.json)
+          echo "$PASS" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 -c "$f"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-backup
+          path: backups/*.gpg
+          retention-days: 30
