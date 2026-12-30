@@ -204,3 +204,87 @@ main { counter-reset: section; }
   .hero-actions { gap: 10px; margin-top: 20px; }
   .hero-actions .btn:nth-child(n+3) { flex: 1 1 calc(50% - 5px); }
 }
+
+/* ==========================================
+   FELIX OT IENO — PROFESSIONAL PORTFOLIO
+   Personal story, experience and education
+   ========================================== */
+
+.story-content {
+  display: grid;
+  gap: 18px;
+  max-width: 680px;
+}
+
+.story-content p {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.9;
+}
+
+.experience-list {
+  display: grid;
+  gap: 20px;
+}
+
+.experience-item {
+  position: relative;
+  padding: 28px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 4px 12px 12px 4px;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.experience-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(28, 27, 23, .07);
+}
+
+.experience-item h3 {
+  font-size: 1.15rem;
+  letter-spacing: -.02em;
+}
+
+.experience-item p {
+  margin-top: 10px;
+  line-height: 1.8;
+}
+
+.experience-item .experience-sub {
+  margin-top: 5px;
+  font-weight: 600;
+}
+
+.experience-item .tags {
+  margin-top: 20px;
+  margin-bottom: 0;
+}
+
+#journey {
+  background: rgba(255, 255, 255, .28);
+}
+
+#education .experience-item {
+  border-left-color: var(--accent);
+}
+
+#experience,
+#education,
+#journey {
+  scroll-margin-top: 90px;
+}
+
+@media (max-width: 760px) {
+  .story-content {
+    gap: 14px;
+  }
+
+  .story-content p {
+    font-size: .94rem;
+  }
+
+  .experience-item {
+    padding: 22px;
+  }
+}
