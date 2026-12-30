@@ -320,3 +320,5 @@ loadProjects();
 showNowLink();
 loadProfile();
 loadBlogPosts();
+
+document.getElementById("year").textContent = new Date().getFullYear();
