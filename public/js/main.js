@@ -1,3 +1,7 @@
+const CASE_STUDIES = {
+  zerotrust: "zero-trust",
+};
+
 
 const menuToggle = document.getElementById("menuToggle");
 const navLinks = document.getElementById("navLinks");
@@ -101,10 +105,12 @@ async function loadProjects() {
         }
         body.appendChild(links);
       }
-      if (project.title.toLowerCase().replace(/[^a-z0-9]/g, "") === "zerotrustapigateway") {
+      const key = project.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const slug = Object.keys(CASE_STUDIES).find(k => key.startsWith(k));
+      if (slug) {
         const study = document.createElement("a");
         study.className = "btn btn-outline btn-small";
-        study.href = "/case-studies/zero-trust.html";
+        study.href = "/case-studies/" + CASE_STUDIES[slug] + ".html";
         study.textContent = "Case study →";
         const row = body.querySelector(".project-links") || body.appendChild(
           Object.assign(document.createElement("div"), {className: "project-links"}));
