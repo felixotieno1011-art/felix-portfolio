@@ -1,4 +1,5 @@
 const CASE_STUDIES = {
+  felpesa: "felpesa",
   zerotrust: "zero-trust",
 };
 

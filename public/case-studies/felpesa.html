@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FelPesa digital wallet case study | Felix Otieno</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+    .study { max-width: 800px; margin: 60px auto; padding: 0 20px; color: var(--muted); line-height: 1.8; }
+    .study h2 { color: var(--text); margin: 44px 0 12px; font-size: 1.4rem; }
+    .study p { margin-bottom: 14px; }
+    .study ol, .study ul { padding-left: 22px; }
+    .study li { margin-bottom: 10px; }
+    .study img { max-width: 100%; height: auto; margin-top: 20px; }
+    .back-link { display: inline-block; color: var(--accent); font-weight: 700; margin-bottom: 35px; }
+  </style>
+</head>
+<body>
+<main class="study">
+<a class="back-link" href="/#projects">← Back to projects</a>
+<p class="section-label">CASE STUDY</p>
+<h1 class="section-title">FelPesa digital wallet</h1>
+<p>A Kenyan fintech sandbox for wallets and payments. It is a learning project and holds no real customer funds.</p>
+<h2>The problem</h2>
+<p>Payment systems must stay correct when things go wrong. A user may tap twice, a network may drop, or two requests may try to spend the same balance at once.</p>
+<h2>What it does</h2>
+<ul><li>Wallets and transfers</li><li>PayBill, Till and airtime payments</li><li>M-Pesa sandbox payments</li></ul>
+<h2>How money is recorded</h2>
+<p>FelPesa uses a double-entry ledger. Each movement of money is recorded on both sides, so balances can be traced and checked.</p>
+<h2>Preventing double-spends</h2>
+<p>Idempotency keys let the system recognise a repeated request. Row locking makes competing updates to the same balance wait their turn.</p>
+<h2>Confirming top-ups</h2>
+<p>A top-up is credited only after a callback and a confirming status query. A single incoming message is not enough.</p>
+<h2>Testing</h2>
+<p>The project has 110 passing tests. It is built with FastAPI, PostgreSQL, Redis, React, TypeScript and Docker.</p>
+<h2>Limits</h2>
+<p>This is a sandbox. Using it with real money would need further security review, operational safeguards and regulatory approval.</p>
+</main>
+</body>
+</html>
