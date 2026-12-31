@@ -1,4 +1,5 @@
 const CASE_STUDIES = {
+  recon: "recon",
   devsecops: "devsecops",
   cloudnative: "cloudnative",
   felchat: "felchat",

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recon Platform case study | Felix Otieno</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+    .study { max-width: 800px; margin: 60px auto; padding: 0 20px; color: var(--muted); line-height: 1.8; }
+    .study h2 { color: var(--text); margin: 44px 0 12px; font-size: 1.4rem; }
+    .study p { margin-bottom: 14px; }
+    .study ol, .study ul { padding-left: 22px; }
+    .study li { margin-bottom: 10px; }
+    .study img { max-width: 100%; height: auto; margin-top: 20px; }
+    .back-link { display: inline-block; color: var(--accent); font-weight: 700; margin-bottom: 35px; }
+  </style>
+</head>
+<body>
+<main class="study">
+<a class="back-link" href="/#projects">← Back to projects</a>
+<p class="section-label">CASE STUDY</p>
+<h1 class="section-title">Recon Platform</h1>
+<p>An automated vulnerability scanning platform with strict limits on what it may scan. It is a learning project.</p>
+<h2>The problem</h2>
+<p>A scanner pointed at the wrong target can cause harm and may be illegal. Scope has to be enforced by the system, not left to memory.</p>
+<h2>What it does</h2>
+<ul><li>Runs automated vulnerability scans</li><li>Checks targets against an allowlist</li><li>Handles scanning work through a job queue</li></ul>
+<h2>Scope comes first</h2>
+<p>Only targets on the allowlist are within scope. Anything else should be refused before a scan starts.</p>
+<h2>Why use a queue</h2>
+<p>Scans can take time. Queuing them with arq and Redis lets the web application stay responsive while the work runs separately.</p>
+<h2>Testing</h2>
+<p>The project has 24 passing tests. It is built with Starlette, Redis, arq, SQLite and React.</p>
+<h2>Limits</h2>
+<p>Automated scans can miss problems and report false alarms. Findings need manual checking, and scanning requires permission from the owner of the target.</p>
+</main>
+</body>
+</html>
