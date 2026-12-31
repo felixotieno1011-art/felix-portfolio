@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud-Native SIEM case study | Felix Otieno</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+    .study { max-width: 800px; margin: 60px auto; padding: 0 20px; color: var(--muted); line-height: 1.8; }
+    .study h2 { color: var(--text); margin: 44px 0 12px; font-size: 1.4rem; }
+    .study p { margin-bottom: 14px; }
+    .study ol, .study ul { padding-left: 22px; }
+    .study li { margin-bottom: 10px; }
+    .study img { max-width: 100%; height: auto; margin-top: 20px; }
+    .back-link { display: inline-block; color: var(--accent); font-weight: 700; margin-bottom: 35px; }
+  </style>
+</head>
+<body>
+<main class="study">
+<a class="back-link" href="/#projects">← Back to projects</a>
+<p class="section-label">CASE STUDY</p>
+<h1 class="section-title">Cloud-Native SIEM</h1>
+<p>A small security monitoring system that collects data from a machine and raises alerts. It is a learning project.</p>
+<h2>The problem</h2>
+<p>Signs of an attack can be spread across logs, open ports and system activity. They are easy to miss when nobody is watching them together.</p>
+<h2>What it does</h2>
+<ul><li>An agent collects system metrics, open ports and authentication logs</li><li>The data is streamed to a backend over WebSockets</li><li>Five detection rules check it in real time</li><li>A React dashboard shows the alerts</li></ul>
+<h2>Why stream the data</h2>
+<p>A WebSocket keeps one connection open, so the agent can send new data as it appears instead of waiting to be asked.</p>
+<h2>Detection by rules</h2>
+<p>Rules are easy to read, test and explain. The trade-off is that they only catch the patterns they were written for.</p>
+<h2>Testing</h2>
+<p>The project has 33 tests that run in CI. It is built with Python, Starlette, React, PostgreSQL and Redis.</p>
+<h2>Limits</h2>
+<p>Five rules cover only a small part of possible attacks. This project is not a replacement for a production monitoring system.</p>
+</main>
+</body>
+</html>

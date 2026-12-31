@@ -1,4 +1,5 @@
 const CASE_STUDIES = {
+  cloudnative: "cloudnative",
   felchat: "felchat",
   felpesa: "felpesa",
   zerotrust: "zero-trust",
