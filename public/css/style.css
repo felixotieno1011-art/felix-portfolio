@@ -288,3 +288,12 @@ main { counter-reset: section; }
     padding: 22px;
   }
 }
+
+/* expanding project cards */
+.project-links a:first-child::after { content: none; }
+.can-open { cursor: pointer; }
+.project-more { width: 100%; margin-bottom: 16px; }
+.project-more summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; color: var(--accent); padding: 6px 0; }
+.project-card .project-more p { white-space: pre-line; margin: 8px 0 0; }
+.more-heading { grid-column: 1 / -1; margin-top: 16px; }
+#projectsGrid .project-card { align-self: start; }

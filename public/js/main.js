@@ -110,6 +110,21 @@ async function loadProjects() {
           Object.assign(document.createElement("div"), {className: "project-links"}));
         row.appendChild(study);
       }
+      if (project.details) {
+        const more = document.createElement("details");
+        more.className = "project-more";
+        const summary = document.createElement("summary");
+        summary.textContent = "More details";
+        const text = document.createElement("p");
+        text.textContent = project.details;
+        more.append(summary, text);
+        body.insertBefore(more, body.querySelector(".project-links"));
+        card.classList.add("can-open");
+        card.addEventListener("click", event => {
+          if (event.target.closest("a, summary") || String(window.getSelection())) return;
+          more.open = !more.open;
+        });
+      }
       card.appendChild(body);
 
       // Diagram first, then the photo set in the admin page (if any)
@@ -129,6 +144,12 @@ async function loadProjects() {
       if (photo) addImage(photo, "screenshot");
       if (media.children.length) card.appendChild(media);
 
+      if (!featured && !grid.querySelector(".more-heading")) {
+        const heading = document.createElement("h3");
+        heading.className = "more-heading";
+        heading.textContent = "More projects";
+        grid.appendChild(heading);
+      }
       grid.appendChild(card);
     });
   } catch (error) {

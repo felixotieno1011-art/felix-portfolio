@@ -160,6 +160,9 @@ def project_values(data, existing=None):
         return "URLs must start with http:// or https://"
     if len(github) > 500 or len(image) > 500 or len(demo) > 500:
         return "URLs are too long"
+    details = str(pick("details") or "").strip()
+    if len(details) > 3000:
+        return "More details is too long"
     featured = data["featured"] if "featured" in data else (existing["featured"] if existing else 0)
     published = data["published"] if "published" in data else (existing["published"] if existing else 0)
     try:
@@ -169,7 +172,7 @@ def project_values(data, existing=None):
     if not 0 <= order <= 9999:
         return "Order must be between 0 and 9999"
     return (title, description, str(pick("technologies") or "").strip(),
-            github, image, int(to_bool(published)), int(to_bool(featured)), demo, order)
+            github, image, int(to_bool(published)), int(to_bool(featured)), demo, order, details)
 
 
 def create_project(h, data):
@@ -180,8 +183,8 @@ def create_project(h, data):
         return bad(h, values)
     with get_connection() as conn:
         cur = conn.execute(
-            "INSERT INTO projects (title, description, technologies, github_url, image_url, published, featured, demo_url, sort_order) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", values)
+            "INSERT INTO projects (title, description, technologies, github_url, image_url, published, featured, demo_url, sort_order, details) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", values)
     h.send_json({"success": True, "project_id": cur.lastrowid, "message": "Project created"}, 201)
     return True
 
@@ -196,7 +199,7 @@ def update_project(h, rid, data):
             return bad(h, values)
         conn.execute(
             "UPDATE projects SET title = ?, description = ?, technologies = ?, github_url = ?, "
-            "image_url = ?, published = ?, featured = ?, demo_url = ?, sort_order = ? WHERE id = ?", values + (rid,))
+            "image_url = ?, published = ?, featured = ?, demo_url = ?, sort_order = ?, details = ? WHERE id = ?", values + (rid,))
     h.send_json({"success": True, "message": "Project updated"})
     return True
 

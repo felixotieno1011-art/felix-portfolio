@@ -221,6 +221,8 @@ form {scroll-margin-top:90px}
           <input id="title" required>
           <label for="description">Description</label>
           <textarea id="description" required></textarea>
+          <label for="details">More details (shown when a card is tapped)</label>
+          <textarea id="details" maxlength="3000"></textarea>
           <label for="technologies">Technologies</label>
           <input id="technologies" placeholder="Python, FastAPI, PostgreSQL">
           <label for="github">GitHub URL</label>
@@ -552,6 +554,7 @@ document.getElementById("projectForm").addEventListener("submit",async event=>{
     demo_url:document.getElementById("demo").value,
     published:document.getElementById("published").checked,
     featured:document.getElementById("featured").checked,
+    details:document.getElementById("details").value,
     sort_order:Number(document.getElementById("sortOrder").value) || 0
   };
 
@@ -577,6 +580,7 @@ function editProject(project) {
   document.getElementById("published").checked=Boolean(project.published);
   document.getElementById("featured").checked=Boolean(project.featured);
   document.getElementById("sortOrder").value=project.sort_order||0;
+  document.getElementById("details").value=project.details||"";
   document.getElementById("projectForm").scrollIntoView({behavior:"smooth"});
 }
 
