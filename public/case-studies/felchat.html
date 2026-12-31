@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FelChat AI security assistant case study | Felix Otieno</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+    .study { max-width: 800px; margin: 60px auto; padding: 0 20px; color: var(--muted); line-height: 1.8; }
+    .study h2 { color: var(--text); margin: 44px 0 12px; font-size: 1.4rem; }
+    .study p { margin-bottom: 14px; }
+    .study ol, .study ul { padding-left: 22px; }
+    .study li { margin-bottom: 10px; }
+    .study img { max-width: 100%; height: auto; margin-top: 20px; }
+    .back-link { display: inline-block; color: var(--accent); font-weight: 700; margin-bottom: 35px; }
+  </style>
+</head>
+<body>
+<main class="study">
+<a class="back-link" href="/#projects">← Back to projects</a>
+<p class="section-label">CASE STUDY</p>
+<h1 class="section-title">FelChat AI security assistant</h1>
+<p>An assistant that helps with security questions, vulnerability lookup and log review. It is a learning project.</p>
+<h2>The problem</h2>
+<p>Vulnerability details and server logs take time to search by hand. A general chat model may also answer from memory instead of from real records.</p>
+<h2>What it does</h2>
+<ul><li>Live chat about security topics</li><li>CVE search over 500 NIST vulnerability records</li><li>Log analysis for brute-force and path-traversal attempts</li></ul>
+<h2>Grounding answers in records</h2>
+<p>CVE search uses retrieval augmented generation with pgvector. The system finds records related to the question and gives them to the language model as context.</p>
+<h2>Protecting the assistant</h2>
+<p>Users sign in with JWT authentication. A prompt-injection filter and rate limiting sit in front of the model, which is served through Groq.</p>
+<h2>Built with</h2>
+<p>FastAPI, PostgreSQL, pgvector, Redis and Groq.</p>
+<h2>Limits</h2>
+<p>The CVE collection covers 500 records, not every known vulnerability. Prompt-injection defences reduce risk but cannot stop every attempt. Important answers should be checked against the original advisory.</p>
+</main>
+</body>
+</html>
