@@ -175,6 +175,21 @@ def project_values(data, existing=None):
             github, image, int(to_bool(published)), int(to_bool(featured)), demo, order, details)
 
 
+def free_number(conn, order, old_order=0, skip_id=0):
+    """Give any other project holding this number the old one, or the next free one."""
+    if not order:  # 0 means no position chosen
+        return
+    others = conn.execute("SELECT id FROM projects WHERE sort_order = ? AND id != ?",
+                          (order, skip_id)).fetchall()
+    for i, other in enumerate(others):
+        if i == 0 and old_order and old_order != order:
+            new = old_order
+        else:
+            top = conn.execute("SELECT MAX(sort_order) AS n FROM projects").fetchone()["n"]
+            new = max(top or 0, order) + 1
+        conn.execute("UPDATE projects SET sort_order = ? WHERE id = ?", (new, other["id"]))
+
+
 def create_project(h, data):
     if not h.get_admin():
         return unauthorized(h)
@@ -182,6 +197,7 @@ def create_project(h, data):
     if isinstance(values, str):
         return bad(h, values)
     with get_connection() as conn:
+        free_number(conn, values[8])
         cur = conn.execute(
             "INSERT INTO projects (title, description, technologies, github_url, image_url, published, featured, demo_url, sort_order, details) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", values)
@@ -197,6 +213,7 @@ def update_project(h, rid, data):
         values = project_values(data, existing)
         if isinstance(values, str):
             return bad(h, values)
+        free_number(conn, values[8], existing["sort_order"] or 0, rid)
         conn.execute(
             "UPDATE projects SET title = ?, description = ?, technologies = ?, github_url = ?, "
             "image_url = ?, published = ?, featured = ?, demo_url = ?, sort_order = ?, details = ? WHERE id = ?", values + (rid,))
