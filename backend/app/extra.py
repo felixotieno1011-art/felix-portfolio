@@ -664,3 +664,17 @@ def handle_delete(h, path, rid):
             h.send_json({"success": True, "message": f"{label} deleted"})
             return True
     return False
+
+
+# ---------- Phase 1: editable homepage ----------
+from app import site  # noqa: E402
+
+_handle_get, _handle_post = handle_get, handle_post
+
+
+def handle_get(h, path):
+    return site.handle_get(h, path) or _handle_get(h, path)
+
+
+def handle_post(h, path, data):
+    return site.handle_post(h, path, data, log) or _handle_post(h, path, data)

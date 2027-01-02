@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Edit homepage</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+main{width:min(720px,92%);margin:24px auto 110px}
+details{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px}
+summary{font-weight:700;cursor:pointer}
+label{display:block;font-size:.8rem;font-weight:600;margin-top:12px;text-transform:capitalize}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font:inherit}
+fieldset{border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:12px}
+button{margin:10px 6px 0 0}
+.bar{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--border);padding:10px 4% 16px}
+</style>
+</head>
+<body>
+<main>
+<p><a id="back">← Admin dashboard</a></p>
+<h1>Edit homepage</h1>
+<div id="editor">Loading…</div>
+</main>
+<div class="bar"><button class="btn btn-primary btn-small" id="save" disabled>Save and go live</button>
+<a class="btn btn-outline btn-small" href="/" target="_blank">View site</a> <span id="status" role="status"></span></div>
+<script>
+const token = sessionStorage.getItem("adminToken");
+const admin = location.pathname.replace(/\/content\/?$/, "");
+document.getElementById("back").href = admin;
+let data, dirty = false;
+const open = new Set();
+
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+const button = (label, action) => el("button", {type: "button", className: "btn btn-outline btn-small", textContent: label,
+  onclick: () => { action(); dirty = true; draw(); }});
+
+function field(obj, key) {
+  const long = ["headline", "description", "share_description", "intro", "body", "text"].includes(key);
+  const input = el(long ? "textarea" : "input", {value: obj[key], rows: key === "body" ? 8 : 3,
+    oninput: () => { obj[key] = input.value; dirty = true; }});
+  return el("label", {}, key.replace("_", " "), input);
+}
+function move(list, i, step) {
+  const j = i + step;
+  if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]];
+}
+function controls(list, i) {
+  return [button("↑", () => move(list, i, -1)), button("↓", () => move(list, i, 1)),
+    button("Delete", () => { if (confirm("Delete this?")) list.splice(i, 1); })];
+}
+function listEditor(list, keys) {
+  const box = el("div");
+  list.forEach((item, i) => box.append(el("fieldset", {}, ...keys.map(k => field(item, k)), ...controls(list, i))));
+  box.append(button("Add", () => list.push(Object.fromEntries(keys.map(k => [k, ""])))));
+  return box;
+}
+function panel(id, title, ...kids) {
+  const d = el("details", {open: open.has(id)}, el("summary", {textContent: title}), ...kids);
+  d.ontoggle = () => d.open ? open.add(id) : open.delete(id);
+  return d;
+}
+function sectionPanel(s, i) {
+  const hide = el("input", {type: "checkbox", checked: s.hidden, style: "width:auto",
+    onchange: () => { s.hidden = hide.checked; dirty = true; }});
+  const kids = ["label", "title", "accent", "intro", "body"].map(k => field(s, k));
+  kids.push(el("label", {}, hide, " Hide this section"));
+  if (["education", "text", "cards"].includes(s.type))
+    kids.push(el("label", {textContent: "Cards"}), listEditor(s.items, ["title", "subtitle", "text"]));
+  return panel("s-" + s.id, `Section: ${s.title} ${s.accent}`, ...kids, ...controls(data.sections, i));
+}
+function adder() {
+  const used = data.sections.map(s => s.type);
+  const types = ["text", "cards", "projects", "about", "journey", "experience", "blog", "education", "contact"]
+    .filter(t => t === "text" || t === "cards" || !used.includes(t));
+  const select = el("select", {}, ...types.map(t => el("option", {textContent: t})));
+  return el("div", {}, select, button("Add section", () => {
+    const type = select.value, id = ["text", "cards"].includes(type) ? "section-" + Date.now() : type;
+    data.sections.push({id, type, label: "", title: "New section", accent: "", intro: "", body: "", items: [], hidden: false});
+    open.add("s-" + id);
+  }));
+}
+function draw() {
+  const group = (key, title) => panel(key, title, ...Object.keys(data[key]).map(k => field(data[key], k)));
+  document.getElementById("editor").replaceChildren(
+    group("hero", "Top of page"),
+    panel("buttons", "Top buttons", listEditor(data.buttons, ["label", "url"])),
+    panel("nav", "Navigation menu", listEditor(data.nav, ["label", "url"])),
+    ...data.sections.map(sectionPanel), adder(),
+    panel("contacts", "Contact links", listEditor(data.contacts, ["label", "url"])),
+    group("settings", "Logo and footer"), group("seo", "SEO and sharing"));
+}
+async function api(body) {
+  const response = await fetch("/api/admin/site", {method: body ? "POST" : "GET",
+    headers: {"Content-Type": "application/json", Authorization: "Bearer " + token},
+    body: body && JSON.stringify(body)});
+  if (response.status === 401) { sessionStorage.removeItem("adminToken"); location.href = admin; }
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Request failed");
+  return result;
+}
+const save = document.getElementById("save"), note = document.getElementById("status");
+save.onclick = async () => {
+  save.disabled = true;
+  note.textContent = "Saving…";
+  try { await api(data); dirty = false; note.textContent = "Saved. Live within a few minutes."; }
+  catch (error) { note.textContent = error.message; }
+  save.disabled = false;
+};
+addEventListener("beforeunload", event => { if (dirty) event.preventDefault(); });
+if (!token) location.href = admin;
+else api().then(result => { data = result; draw(); save.disabled = false; })
+  .catch(error => document.getElementById("editor").textContent = error.message);
+</script>
+</body>
+</html>
