@@ -15,6 +15,10 @@ input,textarea,select{width:100%;padding:10px;border:1px solid var(--border);bor
 fieldset{border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:12px}
 button{margin:10px 6px 0 0}
 .bar{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--border);padding:10px 4% 16px}
+#overlay{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}
+#overlay[hidden]{display:none}
+#overlay button{margin:8px}
+#frame{flex:1;width:100%;border:0}
 </style>
 </head>
 <body>
@@ -22,9 +26,14 @@ button{margin:10px 6px 0 0}
 <p><a id="back">← Admin dashboard</a></p>
 <h1>Edit homepage</h1>
 <div id="editor">Loading…</div>
+<div id="tools"></div>
 </main>
-<div class="bar"><button class="btn btn-primary btn-small" id="save" disabled>Save and go live</button>
-<a class="btn btn-outline btn-small" href="/" target="_blank">View site</a> <span id="status" role="status"></span></div>
+<div class="bar">
+<button class="btn btn-outline btn-small" id="saveDraft" disabled>Save draft</button>
+<button class="btn btn-outline btn-small" id="preview" disabled>Preview</button>
+<button class="btn btn-primary btn-small" id="publish" disabled>Publish</button>
+<span id="status" role="status"></span></div>
+<div id="overlay" hidden><button class="btn btn-primary btn-small" id="close">Close preview</button><iframe id="frame" title="Preview" sandbox="allow-same-origin allow-scripts"></iframe></div>
 <script>
 const token = sessionStorage.getItem("adminToken");
 const admin = location.pathname.replace(/\/content\/?$/, "");
@@ -95,8 +104,8 @@ function draw() {
     panel("contacts", "Contact links", listEditor(data.contacts, ["label", "url"])),
     group("settings", "Logo and footer"), group("seo", "SEO and sharing"));
 }
-async function api(body) {
-  const response = await fetch("/api/admin/site", {method: body ? "POST" : "GET",
+async function api(body, action = "") {
+  const response = await fetch("/api/admin/site" + action, {method: body ? "POST" : "GET",
     headers: {"Content-Type": "application/json", Authorization: "Bearer " + token},
     body: body && JSON.stringify(body)});
   if (response.status === 401) { sessionStorage.removeItem("adminToken"); location.href = admin; }
@@ -104,18 +113,84 @@ async function api(body) {
   if (!response.ok) throw new Error(result.error || "Request failed");
   return result;
 }
-const save = document.getElementById("save"), note = document.getElementById("status");
-save.onclick = async () => {
-  save.disabled = true;
-  note.textContent = "Saving…";
-  try { await api(data); dirty = false; note.textContent = "Saved. Live within a few minutes."; }
+const note = document.getElementById("status"), $ = id => document.getElementById(id);
+async function run(work, message) {
+  const buttons = [...document.querySelectorAll("button")];
+  buttons.forEach(b => b.disabled = true);
+  note.textContent = "Working…";
+  try { await work(); note.textContent = message; }
   catch (error) { note.textContent = error.message; }
-  save.disabled = false;
+  buttons.forEach(b => b.disabled = false);
+}
+async function reload() {
+  const result = await api();
+  data = result.content;
+  dirty = false;
+  draw();
+  drawTools(result);
+}
+function tool(label, action) {
+  return el("button", {type: "button", className: "btn btn-outline btn-small", textContent: label, onclick: action});
+}
+function download() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
+  el("a", {href: url, download: "homepage-backup-" + new Date().toISOString().slice(0, 10) + ".json"}).click();
+  URL.revokeObjectURL(url);
+}
+function drawTools(result) {
+  const history = result.versions.map(v => el("div", {}, new Date(v.time).toLocaleString() + " ",
+    tool("Restore", () => {
+      if (confirm("Load this version as your draft?")) run(async () => {
+        await api({id: v.id}, "/restore");
+        await reload();
+      }, "Restored as draft. Preview it, then publish.");
+    })));
+  if (!history.length) history.push(el("p", {textContent: "No earlier versions yet."}));
+  const file = el("input", {type: "file", accept: ".json"});
+  file.onchange = () => run(async () => {
+    const loaded = JSON.parse(await file.files[0].text());
+    await api(loaded, "");
+    await reload();
+  }, "Backup loaded as draft.");
+  const kids = [
+    panel("history", "Earlier published versions", el("p", {textContent: "Each entry is the site as it was until that time."}), ...history),
+    panel("backup", "Backup", tool("Download backup", download), el("label", {}, "Restore from a backup file", file))];
+  if (result.has_draft) kids.push(tool("Discard draft", () => {
+    if (confirm("Throw away unpublished changes?")) run(async () => {
+      await api({}, "/discard");
+      await reload();
+    }, "Draft discarded.");
+  }));
+  $("tools").replaceChildren(...kids);
+}
+$("saveDraft").onclick = () => run(async () => {
+  await api(data);
+  await reload();
+}, "Draft saved. Visitors can't see it yet.");
+$("publish").onclick = () => {
+  if (confirm("Publish these changes to the live site?")) run(async () => {
+    await api(data, "/publish");
+    await reload();
+  }, "Published. Live within a few minutes.");
+};
+$("preview").onclick = () => run(async () => {
+  $("frame").srcdoc = (await api(data, "/preview")).html;
+  $("overlay").hidden = false;
+}, "");
+$("close").onclick = () => $("overlay").hidden = true;
+$("frame").onload = () => {
+  const page = $("frame").contentDocument;
+  page.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link) return;
+    event.preventDefault();
+    const href = link.getAttribute("href");
+    if (href.length > 1 && href.startsWith("#")) page.getElementById(href.slice(1))?.scrollIntoView();
+  }, true);
 };
 addEventListener("beforeunload", event => { if (dirty) event.preventDefault(); });
 if (!token) location.href = admin;
-else api().then(result => { data = result; draw(); save.disabled = false; })
-  .catch(error => document.getElementById("editor").textContent = error.message);
+else run(reload, "");
 </script>
 </body>
 </html>

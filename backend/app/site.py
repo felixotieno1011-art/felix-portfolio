@@ -1,6 +1,7 @@
 """Homepage built on the server from content edited in the admin."""
 import json
 import re
+import time
 from html import escape
 from pathlib import Path
 
@@ -261,6 +262,9 @@ def render(data):
 
 # ---------- routes ----------
 
+KEEP_VERSIONS = 20
+
+
 def send_html(h, html, cache):
     body = html.encode("utf-8")
     h.send_response(200)
@@ -269,6 +273,43 @@ def send_html(h, html, cache):
     h.send_header("Cache-Control", cache)
     h.end_headers()
     h.wfile.write(body)
+
+
+def read(conn, slug):
+    row = conn.execute("SELECT content FROM pages WHERE slug = ?", (slug,)).fetchone()
+    return json.loads(row["content"]) if row else None
+
+
+def write(conn, slug, data):
+    content = json.dumps(data, ensure_ascii=False)
+    if read(conn, slug) is None:
+        conn.execute("INSERT INTO pages (slug, content) VALUES (?, ?)", (slug, content))
+    else:
+        conn.execute("UPDATE pages SET content = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = ?", (content, slug))
+
+
+def versions(conn):
+    found = conn.execute("SELECT slug FROM pages WHERE slug LIKE ? ORDER BY slug DESC", ("site_v_%",)).fetchall()
+    return [r["slug"] for r in found]
+
+
+def state():
+    with get_connection() as conn:
+        draft = read(conn, "site_draft")
+        live = read(conn, "site") or defaults()
+        history = [{"id": slug, "time": int(slug[7:])} for slug in versions(conn)]
+    return {"content": draft or live, "has_draft": draft is not None, "versions": history}
+
+
+def publish(data):
+    with get_connection() as conn:
+        live = read(conn, "site") or defaults()
+        if live != data:
+            write(conn, f"site_v_{int(time.time() * 1000)}", live)
+            for slug in versions(conn)[KEEP_VERSIONS:]:
+                conn.execute("DELETE FROM pages WHERE slug = ?", (slug,))
+            write(conn, "site", data)
+        conn.execute("DELETE FROM pages WHERE slug = ?", ("site_draft",))
 
 
 def handle_get(h, path):
@@ -280,7 +321,7 @@ def handle_get(h, path):
         send_html(h, page.read_text(encoding="utf-8"), "no-store")
     elif path == "/api/admin/site":
         if h.get_admin():
-            h.send_json(load())
+            h.send_json(state())
         else:
             h.send_json({"error": "Unauthorized"}, 401)
     else:
@@ -289,22 +330,39 @@ def handle_get(h, path):
 
 
 def handle_post(h, path, data, log):
-    if path != "/api/admin/site":
+    actions = {"/api/admin/site" + x: x.strip("/") or "draft"
+               for x in ("", "/preview", "/publish", "/discard", "/restore")}
+    action = actions.get(path)
+    if not action:
         return False
     user = h.get_admin()
     if not user:
         h.send_json({"error": "Unauthorized"}, 401)
         return True
+    result = {"success": True}
     try:
-        content = json.dumps(clean(data), ensure_ascii=False)
+        if action == "preview":
+            result["html"] = render(clean(data))
+        elif action == "draft":
+            cleaned = clean(data)
+            with get_connection() as conn:
+                write(conn, "site_draft", cleaned)
+        elif action == "publish":
+            publish(clean(data))
+        elif action == "discard":
+            with get_connection() as conn:
+                conn.execute("DELETE FROM pages WHERE slug = ?", ("site_draft",))
+        else:  # restore an old version into the draft, so it can be checked first
+            slug = str(data.get("id", ""))
+            with get_connection() as conn:
+                old = read(conn, slug) if re.fullmatch(r"site_v_\d+", slug) else None
+                if old is None:
+                    raise ValueError("Version not found")
+                write(conn, "site_draft", old)
     except (KeyError, AttributeError, TypeError, ValueError) as exc:
         h.send_json({"error": str(exc) or "Invalid content"}, 400)
         return True
-    with get_connection() as conn:
-        if conn.execute("SELECT id FROM pages WHERE slug = 'site'").fetchone():
-            conn.execute("UPDATE pages SET content = ?, updated_at = CURRENT_TIMESTAMP WHERE slug = 'site'", (content,))
-        else:
-            conn.execute("INSERT INTO pages (slug, content) VALUES ('site', ?)", (content,))
-    log(user, "Updated site content", "", h.client_ip())
-    h.send_json({"success": True})
+    if action != "preview":
+        log(user, f"Site content: {action}", "", h.client_ip())
+    h.send_json(result)
     return True
